@@ -38,3 +38,43 @@ test_fail_databricks_real_consecutive_semicolons:
   configs:
     core:
       dialect: databricks
+
+test_pass_single_semicolons:
+  pass_str: |
+    SELECT 1;
+    SELECT 2;
+
+test_pass_semicolon_in_string_literal:
+  # A semicolon inside a string literal is not a statement terminator.
+  pass_str: |
+    SELECT ';';
+    SELECT 2;
+
+test_fail_consecutive_semicolons:
+  fail_str: |
+    SELECT 1;;
+  fix_str: |
+    SELECT 1;
+
+test_fail_triple_semicolons:
+  fail_str: |
+    SELECT 1;;;
+  fix_str: |
+    SELECT 1;
+
+test_fail_leading_consecutive_semicolons:
+  fail_str: |
+    ;;SELECT 1;
+  fix_str: |
+    ;SELECT 1;
+
+test_fail_newline_separated_semicolons:
+  # Semicolons separated only by newlines still count as consecutive.
+  fail_str: |
+    SELECT 1;
+    ;
+    SELECT 2;
+  fix_str: |
+    SELECT 1;
+
+    SELECT 2;
