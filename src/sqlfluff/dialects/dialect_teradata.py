@@ -888,32 +888,41 @@ class LockingClauseSegment(BaseSegment):
 
     type = "locking_clause"
     match_grammar = Sequence(
-        OneOf(
-            "LOCKING",
-            "LOCK",
+        Delimited(
+            Sequence(
+                OneOf(
+                    "LOCKING",
+                    "LOCK",
+                ),
+                OneOf(
+                    "ROW",
+                    Sequence("TABLE", Ref("ObjectReferenceSegment", optional=True)),
+                    Sequence("VIEW", Ref("ObjectReferenceSegment", optional=True)),
+                    Sequence("DATABASE", Ref("ObjectReferenceSegment", optional=True)),
+                    # A bare object name locks that object (the default
+                    # lock type in Teradata).
+                    Ref("ObjectReferenceSegment"),
+                ),
+                OneOf(
+                    "FOR",
+                    "IN",
+                ),
+                OneOf(
+                    "ACCESS",
+                    "WRITE",
+                    "EXCLUSIVE",
+                    "EXCL",
+                    Sequence("READ", Sequence("OVERRIDE", optional=True)),
+                    "SHARE",
+                    "CHECKSUM",
+                    Sequence("LOAD", "COMMITTED"),
+                ),
+                Sequence("MODE", optional=True),
+                Sequence("NOWAIT", optional=True),
+            ),
         ),
-        OneOf(
-            "ROW",
-            Sequence("TABLE", Ref("ObjectReferenceSegment", optional=True)),
-            Sequence("VIEW", Ref("ObjectReferenceSegment", optional=True)),
-            Sequence("DATABASE", Ref("ObjectReferenceSegment", optional=True)),
-        ),
-        OneOf(
-            "FOR",
-            "IN",
-        ),
-        OneOf(
-            "ACCESS",
-            "WRITE",
-            "EXCLUSIVE",
-            "EXCL",
-            Sequence("READ", Sequence("OVERRIDE", optional=True)),
-            "SHARE",
-            "CHECKSUM",
-            Sequence("LOAD", "COMMITTED"),
-        ),
-        Sequence("MODE", optional=True),
-        Sequence("NOWAIT", optional=True),
+        # A trailing NOWAIT applies to the whole request, not one lock.
+        Sequence(Ref("CommaSegment"), "NOWAIT", optional=True),
     )
 
 
