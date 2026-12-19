@@ -117,11 +117,32 @@ def _resolve_paths_in_config(
             config[key] = resolved_paths[0] if resolved_paths else val
 
 
+def _file_signature(filepath: str) -> Optional[tuple[int, int]]:
+    """Return a signature for the current state of the given file.
+
+    The signature is based on the modification time and size of the
+    file, and is used to key the config cache so that edits to a
+    config file are picked up without any manual invalidation.
+    Returns ``None`` if the file cannot be stat'ed (e.g. it does
+    not exist), in which case the load is attempted anyway and any
+    error raised as it would be without caching.
+    """
+    try:
+        stat_result = os.stat(filepath)
+    except OSError:
+        return None
+    return (stat_result.st_mtime_ns, stat_result.st_size)
+
+
 @cache
-def load_config_file_as_dict(filepath: str) -> ConfigMappingType:
+def _load_config_file_as_dict_cached(
+    filepath: str, _signature: Optional[tuple[int, int]]
+) -> ConfigMappingType:
     """Load the given config file into a dict and validate.
 
     This method is cached to mitigate being called multiple times.
+    The cache is keyed on the file signature (see `_file_signature`)
+    as well as the path, so edits to the file invalidate the cache.
 
     This doesn't manage the combination of config files within a nested
     structure, that happens further up the stack.
@@ -135,6 +156,27 @@ def load_config_file_as_dict(filepath: str) -> ConfigMappingType:
 
     # Return dict object (which will be cached)
     return raw_config
+
+
+def load_config_file_as_dict(filepath: str) -> ConfigMappingType:
+    """Load the given config file into a dict and validate.
+
+    Results are cached (see `_load_config_file_as_dict_cached`), but
+    the cache is keyed on the current state of the file, so edits to
+    the file are picked up on the next call without any manual
+    invalidation.
+    """
+    return _load_config_file_as_dict_cached(filepath, _file_signature(filepath))
+
+
+# Expose the cache controls of the underlying cached function, for
+# use by `clear_config_caches()`.
+load_config_file_as_dict.cache_clear = (  # type: ignore[attr-defined]
+    _load_config_file_as_dict_cached.cache_clear
+)
+load_config_file_as_dict.cache_info = (  # type: ignore[attr-defined]
+    _load_config_file_as_dict_cached.cache_info
+)
 
 
 @cache

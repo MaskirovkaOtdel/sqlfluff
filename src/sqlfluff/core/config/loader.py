@@ -25,6 +25,7 @@ import platformdirs.macos
 import platformdirs.unix
 
 from sqlfluff.core.config.file import (
+    _file_signature,
     load_config_file_as_dict,
     load_config_string_as_dict,
 )
@@ -200,8 +201,53 @@ def load_config_string(
     return nested_combine(configs or {}, raw_config)
 
 
+# The potential filenames we would look for at a path.
+# NB: later in this list overwrites earlier
+_CONFIG_FILENAME_OPTIONS = [
+    "setup.cfg",
+    "tox.ini",
+    "pep8.ini",
+    ".sqlfluff",
+    "pyproject.toml",
+]
+
+
+def _config_path_signature(
+    path: str,
+) -> tuple[tuple[str, Optional[tuple[int, int]]], ...]:
+    """Return a signature for the config files at the given path.
+
+    The signature covers which of the potential config files exist
+    at the path, and the current state (modification time and size)
+    of each of them. It is used to key the config cache so that
+    edits to, or the addition or removal of, a config file are
+    picked up without any manual invalidation. If the path cannot
+    be listed, an empty signature is returned and the load is
+    attempted anyway, raising any error as it would without caching.
+    """
+    if os.path.isdir(path):
+        p = path
+    else:
+        p = os.path.dirname(path)
+    p = os.path.expanduser(p)
+
+    try:
+        d = os.listdir(p)
+    except OSError:
+        return ()
+
+    return tuple(
+        (fname, _file_signature(os.path.join(p, fname)))
+        for fname in _CONFIG_FILENAME_OPTIONS
+        if fname in d and os.path.isfile(os.path.join(p, fname))
+    )
+
+
 @cache
-def load_config_at_path(path: str) -> ConfigMappingType:
+def _load_config_at_path_cached(
+    path: str,
+    _signature: tuple[tuple[str, Optional[tuple[int, int]]], ...],
+) -> ConfigMappingType:
     """Load config files at a given path.
 
     Args:
@@ -216,19 +262,13 @@ def load_config_at_path(path: str) -> ConfigMappingType:
     where ``pyproject.toml`` is given the highest precedence, followed
     by ``.sqlfluff``, ``pep8.ini``, ``tox.ini`` and finally ``setup.cfg``.
 
-    By accepting only a path string, we enable efficient caching of
-    results, such that configuration can be reused between files without
-    reloading the information from disk.
+    The results are cached, keyed on the signature of the config
+    files at the path (see `_config_path_signature`) as well as the
+    path itself, such that configuration can be reused between files
+    without reloading the information from disk, while edits to the
+    underlying files are still picked up.
     """
-    # The potential filenames we would look for at this path.
-    # NB: later in this list overwrites earlier
-    filename_options = [
-        "setup.cfg",
-        "tox.ini",
-        "pep8.ini",
-        ".sqlfluff",
-        "pyproject.toml",
-    ]
+    filename_options = _CONFIG_FILENAME_OPTIONS
 
     configs: ConfigMappingType = {}
 
@@ -255,6 +295,34 @@ def load_config_at_path(path: str) -> ConfigMappingType:
             configs = load_config_file(p, fname, configs=configs)
 
     return configs
+
+
+def load_config_at_path(path: str) -> ConfigMappingType:
+    """Load config files at a given path.
+
+    Args:
+        path (str): The directory to search for config files.
+
+    Returns:
+        :obj:`ConfigMappingType`: A nested dictionary of config values.
+
+    This is a thin wrapper around `_load_config_at_path_cached`,
+    which does the actual loading. Results are cached, but the cache
+    is keyed on the current state of the config files at the path,
+    so edits to those files are picked up on the next call without
+    any manual invalidation.
+    """
+    return _load_config_at_path_cached(path, _config_path_signature(path))
+
+
+# Expose the cache controls of the underlying cached function, for
+# use by `clear_config_caches()`.
+load_config_at_path.cache_clear = (  # type: ignore[attr-defined]
+    _load_config_at_path_cached.cache_clear
+)
+load_config_at_path.cache_info = (  # type: ignore[attr-defined]
+    _load_config_at_path_cached.cache_info
+)
 
 
 def _load_user_appdir_config() -> ConfigMappingType:

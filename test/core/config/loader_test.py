@@ -74,6 +74,31 @@ def test__config__load_file_f():
     assert cfg == config_a
 
 
+def test__config__load_at_path__picks_up_edits(tmp_path):
+    """Test that edits to a config file are picked up in the same process.
+
+    Config loading is cached, but the cache is keyed on the state of
+    the underlying files, so a long-lived process should see the new
+    values after an edit without any manual cache invalidation.
+    """
+    config_path = tmp_path / ".sqlfluff"
+    config_path.write_text("[sqlfluff]\ndialect = ansi\n")
+    cfg = load_config_at_path(str(tmp_path))
+    assert cfg == {"core": {"dialect": "ansi"}}
+
+    # Rewrite the file, and bump the modification time explicitly so
+    # the change is visible even on filesystems with coarse timestamps.
+    config_path.write_text("[sqlfluff]\ndialect = postgres\nmax_line_length = 123\n")
+    stat_result = config_path.stat()
+    os.utime(
+        config_path,
+        ns=(stat_result.st_atime_ns, stat_result.st_mtime_ns + 1_000_000_000),
+    )
+
+    cfg = load_config_at_path(str(tmp_path))
+    assert cfg == {"core": {"dialect": "postgres", "max_line_length": 123}}
+
+
 def test__config__load_file_missing_extra():
     """Test loading config from a file path if extra path is not found."""
     with pytest.raises(SQLFluffUserError):
