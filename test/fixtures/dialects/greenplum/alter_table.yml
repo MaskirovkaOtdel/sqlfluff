@@ -1,0 +1,130 @@
+# YML test files are auto-generated from SQL files and should not be edited by
+# hand. To help enforce this, the "hash" field in the file must match a hash
+# computed by SQLFluff when running the tests. Please run
+# `python test/generate_parse_fixture_yml.py`  to generate them after adding or
+# altering SQL files.
+_hash: 1e089bb613861aa5957fad25ff86ec4192ff449d699950e7100ab6c0424fc0ca
+file:
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+      - keyword: ADD
+      - keyword: COLUMN
+      - column_reference:
+          naked_identifier: c
+      - data_type:
+          keyword: INT
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+        keyword: SET
+        distributed_by:
+        - keyword: DISTRIBUTED
+        - keyword: BY
+        - bracketed:
+            start_bracket: (
+            column_reference:
+              naked_identifier: a
+            end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+        keyword: SET
+        distributed_by:
+        - keyword: DISTRIBUTED
+        - keyword: BY
+        - bracketed:
+          - start_bracket: (
+          - column_reference:
+              naked_identifier: a
+          - comma: ','
+          - column_reference:
+              naked_identifier: b
+          - end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+        keyword: SET
+        distributed_by:
+        - keyword: DISTRIBUTED
+        - keyword: REPLICATED
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+        keyword: SET
+        distributed_by:
+        - keyword: DISTRIBUTED
+        - keyword: RANDOMLY
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+      - keyword: SET
+      - keyword: WITH
+      - bracketed:
+          start_bracket: (
+          keyword: REORGANIZE
+          comparison_operator:
+            raw_comparison_operator: '='
+          boolean_literal: 'true'
+          end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+      - keyword: SET
+      - keyword: WITH
+      - bracketed:
+          start_bracket: (
+          keyword: REORGANIZE
+          comparison_operator:
+            raw_comparison_operator: '='
+          boolean_literal: 'false'
+          end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - alter_table_action_segment:
+      - keyword: SET
+      - keyword: WITH
+      - bracketed:
+          start_bracket: (
+          keyword: REORGANIZE
+          end_bracket: )
+- statement_terminator: ;

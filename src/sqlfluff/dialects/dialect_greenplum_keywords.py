@@ -58,6 +58,7 @@ greenplum_keywords = [
     ("READABLE", "non-reserved"),
     ("READS", "non-reserved"),
     ("REJECT", "non-reserved"),
+    ("REORGANIZE", "non-reserved"),
     ("REPLICATED", "non-reserved"),
     ("RESOURCE", "non-reserved"),
     ("ROLLUP", "non-reserved-(cannot-be-function-or-type)"),

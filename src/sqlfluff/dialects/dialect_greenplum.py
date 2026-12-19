@@ -117,6 +117,42 @@ class DistributedBySegment(BaseSegment):
     )
 
 
+class AlterTableActionSegment(postgres.AlterTableActionSegment):
+    """Alter Table Action Segment.
+
+    Extends Postgres with the Greenplum actions for changing a table's
+    distribution policy, as specified in
+    https://docs.vmware.com/en/VMware-Greenplum/7/greenplum-database/ref_guide-sql_commands-ALTER_TABLE.html
+    """
+
+    match_grammar = postgres.AlterTableActionSegment.match_grammar.copy(
+        insert=[
+            # ALTER TABLE ... SET DISTRIBUTED BY (column, ...)
+            # ALTER TABLE ... SET DISTRIBUTED REPLICATED
+            # ALTER TABLE ... SET DISTRIBUTED RANDOMLY
+            Sequence(
+                "SET",
+                Ref("DistributedBySegment"),
+            ),
+            # ALTER TABLE ... SET WITH (REORGANIZE [= boolean])
+            Sequence(
+                "SET",
+                "WITH",
+                Bracketed(
+                    Sequence(
+                        "REORGANIZE",
+                        Sequence(
+                            Ref("EqualsSegment"),
+                            Ref("BooleanLiteralGrammar"),
+                            optional=True,
+                        ),
+                    ),
+                ),
+            ),
+        ],
+    )
+
+
 class CreateExternalTableStatementSegment(BaseSegment):
     """A `CREATE EXTERNAL TABLE` statement.
 
