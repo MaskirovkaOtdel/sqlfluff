@@ -1,5 +1,6 @@
 """Tests the path routines from the Linter class."""
 
+import logging
 import os
 
 import pytest
@@ -93,6 +94,30 @@ def test__linter__path_from_paths__sqlfluffignore_current_directory():
         assert len(paths) == 0
     finally:
         os.chdir(oldcwd)
+
+
+def test__linter__path_from_paths__working_path_at_call_time(
+    tmp_path, monkeypatch, caplog
+):
+    """Test that the default working path is resolved at call time.
+
+    The module is imported long before this test runs, so if the default
+    `working_path` were bound at import time, the ignore file search and
+    the warning below would be relative to that stale directory rather
+    than the directory we change into before calling.
+    """
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / ".sqlfluffignore").write_text("query.sql\n")
+    (proj / "query.sql").write_text("SELECT 1\n")
+    # Change directory after import, then call without `working_path`.
+    monkeypatch.chdir(proj)
+    with caplog.at_level(logging.WARNING, logger="sqlfluff.linter"):
+        paths = paths_from_path("query.sql")
+    # The ignore file in the *current* directory applies...
+    assert paths == []
+    # ...and the warning reports it relative to the current directory.
+    assert "ignored by an ignore pattern set in .sqlfluffignore" in caplog.text
 
 
 def test__linter__path_from_paths__dot():
