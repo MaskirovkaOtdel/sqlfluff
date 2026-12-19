@@ -29,6 +29,8 @@ alter table t1 alter column c3 encode runlength;
 
 alter table inventory alter diststyle key distkey inv_warehouse_sk;
 
+alter table inventory alter diststyle key;
+
 alter table inventory alter distkey inv_item_sk;
 
 alter table inventory alter diststyle all;

@@ -901,6 +901,7 @@ class AlterTableActionSegment(BaseSegment):
                 "ALL",
                 "EVEN",
                 Sequence("KEY", "DISTKEY", Ref("ColumnReferenceSegment")),
+                "KEY",
                 "AUTO",
             ),
         ),

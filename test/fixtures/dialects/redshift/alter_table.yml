@@ -3,7 +3,7 @@
 # computed by SQLFluff when running the tests. Please run
 # `python test/generate_parse_fixture_yml.py`  to generate them after adding or
 # altering SQL files.
-_hash: 88ed148fe0efa7a964efd2014cd8cd500d004b9da6d401e61822a3bd49d00807
+_hash: 5304b972b00b60a975dcd28763ad272d6aefcdfd68333a2073dcaba351b6dbfe
 file:
 - statement:
     alter_table_statement:
@@ -223,6 +223,17 @@ file:
       - keyword: distkey
       - column_reference:
           naked_identifier: inv_warehouse_sk
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: alter
+    - keyword: table
+    - table_reference:
+        naked_identifier: inventory
+    - alter_table_action_segment:
+      - keyword: alter
+      - keyword: diststyle
+      - keyword: key
 - statement_terminator: ;
 - statement:
     alter_table_statement:
