@@ -875,6 +875,94 @@ class SetStatementSegment(BaseSegment):
     )
 
 
+class AlterTableStatementSegment(ansi.AlterTableStatementSegment):
+    """A `ALTER TABLE` statement in Hive.
+
+    Extends the ANSI segment to support the partition and column
+    operations in the Hive DDL reference. Impala inherits this
+    segment, as its `ALTER TABLE` syntax is a subset of Hive's.
+
+    https://cwiki.apache.org/confluence/display/Hive/LanguageManual+DDL#LanguageManualDDL-AlterTable
+    https://impala.apache.org/docs/build/html/topics/impala_alter_table.html
+    """
+
+    type = "alter_table_statement"
+
+    match_grammar = Sequence(
+        "ALTER",
+        "TABLE",
+        Ref("TableReferenceSegment"),
+        Indent,
+        OneOf(
+            # ALTER TABLE - ADD PARTITION
+            Sequence(
+                "ADD",
+                Ref("IfNotExistsGrammar", optional=True),
+                Delimited(
+                    Sequence(
+                        Ref("PartitionSpecGrammar"),
+                        Ref("LocationGrammar", optional=True),
+                    ),
+                ),
+            ),
+            # ALTER TABLE - DROP PARTITION
+            Sequence(
+                "DROP",
+                Ref("IfExistsGrammar", optional=True),
+                Delimited(
+                    Ref("PartitionSpecGrammar"),
+                ),
+                Ref.keyword("PURGE", optional=True),
+            ),
+            # ALTER TABLE - ADD COLUMNS
+            Sequence(
+                "ADD",
+                "COLUMNS",
+                Bracketed(
+                    Delimited(
+                        Ref("ColumnDefinitionSegment"),
+                    ),
+                ),
+                OneOf("CASCADE", "RESTRICT", optional=True),
+            ),
+            # ALTER TABLE - REPLACE COLUMNS
+            Sequence(
+                "REPLACE",
+                "COLUMNS",
+                Bracketed(
+                    Delimited(
+                        Ref("ColumnDefinitionSegment"),
+                    ),
+                ),
+                OneOf("CASCADE", "RESTRICT", optional=True),
+            ),
+            # ALTER TABLE - CHANGE COLUMN
+            Sequence(
+                "CHANGE",
+                Ref.keyword("COLUMN", optional=True),
+                Ref("ColumnReferenceSegment"),
+                Ref("ColumnReferenceSegment"),
+                Ref("DatatypeSegment"),
+                Ref("CommentGrammar", optional=True),
+                OneOf(
+                    "FIRST",
+                    Sequence(
+                        "AFTER",
+                        Ref("ColumnReferenceSegment"),
+                    ),
+                    optional=True,
+                ),
+                OneOf("CASCADE", "RESTRICT", optional=True),
+            ),
+            # Inherit ANSI options (e.g. RENAME, EXCHANGE PARTITION)
+            Delimited(
+                Ref("AlterTableOptionsGrammar"),
+            ),
+        ),
+        Dedent,
+    )
+
+
 class StatementSegment(ansi.StatementSegment):
     """Overriding StatementSegment to allow for additional segment parsing."""
 

@@ -3,7 +3,7 @@
 # computed by SQLFluff when running the tests. Please run
 # `python test/generate_parse_fixture_yml.py`  to generate them after adding or
 # altering SQL files.
-_hash: 2b89b43cb250c5f36cd9d41367b1441847f2612c8ae691d5968d89dc6d0b5953
+_hash: 3396e93dac33520d66aec3bc2c4a80ffe55c4660f58703a7a563894dab6be420
 file:
 - statement:
     alter_table_statement:
@@ -55,4 +55,179 @@ file:
     - keyword: TABLE
     - table_reference:
         naked_identifier: table1
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: ADD
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-01'"
+        end_bracket: )
+    - keyword: LOCATION
+    - quoted_literal: "'/data/p'"
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: ADD
+    - keyword: IF
+    - keyword: NOT
+    - keyword: EXISTS
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-01'"
+        end_bracket: )
+    - comma: ','
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-02'"
+        end_bracket: )
+    - keyword: LOCATION
+    - quoted_literal: "'/data/q'"
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: DROP
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-01'"
+        end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: DROP
+    - keyword: IF
+    - keyword: EXISTS
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-01'"
+        end_bracket: )
+    - keyword: PURGE
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: ADD
+    - keyword: COLUMNS
+    - bracketed:
+      - start_bracket: (
+      - column_definition:
+          naked_identifier: c
+          data_type:
+            primitive_type:
+              keyword: INT
+      - comma: ','
+      - column_definition:
+          naked_identifier: d
+          data_type:
+            primitive_type:
+              keyword: STRING
+          column_constraint_segment:
+            comment_clause:
+              keyword: COMMENT
+              quoted_literal: "'new column'"
+      - end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: REPLACE
+    - keyword: COLUMNS
+    - bracketed:
+      - start_bracket: (
+      - column_definition:
+          naked_identifier: c
+          data_type:
+            primitive_type:
+              keyword: INT
+      - comma: ','
+      - column_definition:
+          naked_identifier: d
+          data_type:
+            primitive_type:
+              keyword: STRING
+      - end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: CHANGE
+    - column_reference:
+        naked_identifier: c
+    - column_reference:
+        naked_identifier: c2
+    - data_type:
+        primitive_type:
+          keyword: STRING
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: table1
+    - keyword: CHANGE
+    - keyword: COLUMN
+    - column_reference:
+        naked_identifier: c
+    - column_reference:
+        naked_identifier: c2
+    - data_type:
+        primitive_type:
+          keyword: STRING
+    - keyword: COMMENT
+    - quoted_literal: "'renamed'"
+    - keyword: AFTER
+    - column_reference:
+        naked_identifier: d
+    - keyword: CASCADE
 - statement_terminator: ;
