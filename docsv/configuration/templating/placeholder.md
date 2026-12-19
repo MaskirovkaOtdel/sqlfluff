@@ -79,6 +79,19 @@ above. Notice that the value needs to be escaped as it will be replaced as a
 string during parsing. When the sample values aren't provided, the templater
 will use parameter names themselves by default.
 
+Several styles can also be combined, for files that mix placeholders of
+different kinds. List the style names separated by commas:
+
+```ini
+[sqlfluff:templater:placeholder]
+param_style = colon, question_mark
+```
+
+Every listed style is then recognised in the same file. If two styles could
+match at the same position, the one listed first wins. The same combination
+is available for custom matchers by providing several `param_regex` values
+as a list when configuring the templater programmatically.
+
 When parameters are positional, like `question_mark`, then their name is
 simply the order in which they appear, starting with `1`.
 

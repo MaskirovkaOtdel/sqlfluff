@@ -108,15 +108,19 @@ class PlaceholderTemplater(RawTemplater):
                 "Either param_style or param_regex must be provided, not both"
             )
         if param_regex is not None:
-            live_context["__bind_param_regex"] = regex.compile(param_regex)
+            regexes = (
+                list(param_regex)
+                if isinstance(param_regex, (list, tuple))
+                else [param_regex]
+            )
+            live_context["__bind_param_regex"] = [
+                regex.compile(param_regex_item) for param_regex_item in regexes
+            ]
         elif param_style is not None:
-            if param_style not in KNOWN_STYLES:
-                raise ValueError(
-                    'Unknown param_style "{}", available are: {}'.format(
-                        param_style, list(KNOWN_STYLES.keys())
-                    )
-                )
-            live_context["__bind_param_regex"] = KNOWN_STYLES[param_style]
+            live_context["__bind_param_regex"] = [
+                self._get_style_regex(style_name)
+                for style_name in self._parse_param_styles(param_style)
+            ]
         else:
             raise ValueError(
                 "No param_regex nor param_style was provided to the placeholder "
@@ -124,6 +128,37 @@ class PlaceholderTemplater(RawTemplater):
             )
 
         return live_context
+
+    @staticmethod
+    def _parse_param_styles(param_style: Any) -> list[str]:
+        """Split a param_style setting into individual style names.
+
+        A single style may be given as a plain string, several styles as a
+        comma-separated string (the form available in config files) or as a
+        list of strings. Order is preserved: when two styles could match at
+        the same position, the one listed first wins.
+        """
+        if isinstance(param_style, (list, tuple)):
+            style_names = [str(style_name).strip() for style_name in param_style]
+        else:
+            style_names = [
+                style_name.strip() for style_name in str(param_style).split(",")
+            ]
+        style_names = [style_name for style_name in style_names if style_name]
+        # Keep an empty setting as a single (unknown) style so it raises the
+        # same error as before.
+        return style_names or [str(param_style)]
+
+    @staticmethod
+    def _get_style_regex(style_name: str) -> regex.Pattern:
+        """Look up the compiled regex for a named style, or raise."""
+        if style_name not in KNOWN_STYLES:
+            raise ValueError(
+                'Unknown param_style "{}", available are: {}'.format(
+                    style_name, list(KNOWN_STYLES.keys())
+                )
+            )
+        return KNOWN_STYLES[style_name]
 
     @large_file_check
     def process(
@@ -159,11 +194,25 @@ class PlaceholderTemplater(RawTemplater):
         last_pos_raw, last_pos_templated = 0, 0
         out_str = ""
 
-        regex = context["__bind_param_regex"]
+        bind_param_regexes = context["__bind_param_regex"]
+        if not isinstance(bind_param_regexes, list):
+            bind_param_regexes = [bind_param_regexes]
+        # Collect the matches of every configured matcher, in source order.
+        # When matches overlap, the matcher listed first in the
+        # configuration wins and the overlapping match is skipped.
+        found_params = [
+            (found_param.span()[0], matcher_index, found_param)
+            for matcher_index, bind_param_regex in enumerate(bind_param_regexes)
+            for found_param in bind_param_regex.finditer(in_str)
+        ]
+        found_params.sort(key=lambda item: (item[0], item[1]))
         # when the param has no name, use a 1-based index
         param_counter = 1
-        for found_param in regex.finditer(in_str):
+        for _, _, found_param in found_params:
             span = found_param.span()
+            if span[0] < last_pos_raw:
+                # Overlaps a parameter already replaced above.
+                continue
             # A style may have no named group at all (e.g. `question_mark`),
             # or match one without a name (e.g. an empty Databricks widget
             # `${}`). Both fall back to a 1-based index.

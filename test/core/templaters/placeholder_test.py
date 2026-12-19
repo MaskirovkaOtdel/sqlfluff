@@ -501,6 +501,83 @@ def test__templater_custom_regex():
 
 
 @pytest.mark.parametrize(
+    "param_style",
+    [
+        # Comma-separated styles, as written in config files.
+        "colon, question_mark",
+        # A list of styles, as passed programmatically.
+        ["colon", "question_mark"],
+    ],
+)
+def test__templater_multiple_param_styles(param_style):
+    """Test that several param styles can be combined in one file (#6291)."""
+    t = PlaceholderTemplater(
+        override_context={
+            "param_style": param_style,
+            "my_name": "'john'",
+            "1": "'doe'",
+        }
+    )
+    outstr, _ = t.process(
+        in_str="SELECT * FROM tbl WHERE a = :my_name AND b = ?",
+        fname="test",
+        config=FluffConfig(overrides={"dialect": "ansi"}),
+    )
+    assert str(outstr) == "SELECT * FROM tbl WHERE a = 'john' AND b = 'doe'"
+
+
+def test__templater_multiple_named_param_styles():
+    """Test combining two named styles in one file (#6291)."""
+    t = PlaceholderTemplater(
+        override_context={
+            "param_style": "colon, pyformat",
+            "my_name": "john",
+            "other_name": "jane",
+        }
+    )
+    outstr, _ = t.process(
+        in_str="SELECT * FROM tbl WHERE a = :my_name AND b = %(other_name)s",
+        fname="test",
+        config=FluffConfig(overrides={"dialect": "ansi"}),
+    )
+    assert str(outstr) == "SELECT * FROM tbl WHERE a = john AND b = jane"
+
+
+def test__templater_multiple_param_regexes():
+    """Test that several custom regexes can be combined (#6291)."""
+    t = PlaceholderTemplater(
+        override_context={
+            "param_regex": [
+                "__(?P<param_name>[\\w_]+)__",
+                "--(?P<param_name>[\\w_]+)--",
+            ],
+            "my_name": "john",
+            "other_name": "jane",
+        }
+    )
+    outstr, _ = t.process(
+        in_str="SELECT * FROM tbl WHERE a = __my_name__ AND b = --other_name--",
+        fname="test",
+        config=FluffConfig(overrides={"dialect": "ansi"}),
+    )
+    assert str(outstr) == "SELECT * FROM tbl WHERE a = john AND b = jane"
+
+
+@pytest.mark.parametrize(
+    "param_style",
+    [
+        "colon, bla",
+        ["colon", "bla"],
+    ],
+)
+def test__templater_multiple_param_styles_unknown(param_style):
+    """Test that an unknown style in a combination still raises."""
+    t = PlaceholderTemplater(override_context=dict(param_style=param_style))
+    with pytest.raises(ValueError, match=r"Unknown param_style"):
+        t.process(in_str="SELECT 2+2", fname="test")
+
+
+@pytest.mark.parametrize(
     "context",
     [
         {},
