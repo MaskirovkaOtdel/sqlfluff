@@ -1186,7 +1186,24 @@ class AlterTableColumnClausesSegment(BaseSegment):
             ),
         ),
         # @TODO: add_period_clause
-        # @TODO: drop_period_clause
+        # drop_period_clause
+        Sequence(
+            "DROP",
+            OneOf(
+                Sequence(
+                    "PERIOD",
+                    "FOR",
+                    Ref("SingleIdentifierGrammar"),
+                ),
+                Bracketed(
+                    Sequence(
+                        "PERIOD",
+                        "FOR",
+                        Ref("SingleIdentifierGrammar"),
+                    ),
+                ),
+            ),
+        ),
         # rename_column_clause
         Sequence(
             "RENAME",

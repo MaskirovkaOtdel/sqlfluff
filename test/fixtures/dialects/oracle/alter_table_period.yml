@@ -1,0 +1,64 @@
+# YML test files are auto-generated from SQL files and should not be edited by
+# hand. To help enforce this, the "hash" field in the file must match a hash
+# computed by SQLFluff when running the tests. Please run
+# `python test/generate_parse_fixture_yml.py`  to generate them after adding or
+# altering SQL files.
+_hash: 975fb8d97244ab653088666ce91261149fab36a9e92018532fd37d18e06ba7e8
+file:
+- batch:
+    statement:
+      alter_table_statement:
+      - keyword: ALTER
+      - keyword: TABLE
+      - table_reference:
+          naked_identifier: employees
+      - alter_table_column_clauses:
+          keyword: ADD
+          column_definition:
+            naked_identifier: PERIOD
+            data_type:
+              data_type_identifier: FOR
+- batch:
+  - statement:
+      function:
+        function_name:
+          function_name_identifier: valid_time
+        function_contents:
+          bracketed:
+          - start_bracket: (
+          - expression:
+              column_reference:
+                naked_identifier: valid_from
+          - comma: ','
+          - expression:
+              column_reference:
+                naked_identifier: valid_to
+          - end_bracket: )
+  - statement_terminator: ;
+  - statement:
+      alter_table_statement:
+      - keyword: ALTER
+      - keyword: TABLE
+      - table_reference:
+          naked_identifier: employees
+      - alter_table_column_clauses:
+        - keyword: DROP
+        - keyword: PERIOD
+        - keyword: FOR
+        - naked_identifier: valid_time
+  - statement_terminator: ;
+  - statement:
+      alter_table_statement:
+      - keyword: ALTER
+      - keyword: TABLE
+      - table_reference:
+          naked_identifier: employees
+      - alter_table_column_clauses:
+          keyword: DROP
+          bracketed:
+          - start_bracket: (
+          - keyword: PERIOD
+          - keyword: FOR
+          - naked_identifier: valid_time
+          - end_bracket: )
+  - statement_terminator: ;
