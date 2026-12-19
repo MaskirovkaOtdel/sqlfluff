@@ -54,6 +54,28 @@ test_fail_alias_min_and_max:
         min_alias_length: 4
         max_alias_length: 10
 
+test_fail_quoted_alias_too_short:
+  # The quotes are not part of the alias: "o" is one character long.
+  fail_str: |
+    SELECT
+      "o".id
+    FROM orders as "o";
+  configs:
+    rules:
+      aliasing.length:
+        min_alias_length: 3
+
+test_pass_quoted_alias_within_max:
+  # "longalias" is nine characters long, within a max of nine.
+  pass_str: |
+    SELECT
+      "longalias".id
+    FROM orders as "longalias";
+  configs:
+    rules:
+      aliasing.length:
+        max_alias_length: 9
+
 test_pass_with_config:
   pass_str: |
     SELECT

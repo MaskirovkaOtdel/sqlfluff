@@ -64,6 +64,22 @@ class Rule_AL06(BaseRule):
 
         return self._lint_aliases(from_expression_elements) or None
 
+    @staticmethod
+    def _unquoted_identifier_contents(identifier_ref) -> str:
+        """Return the identifier text without any surrounding quotes.
+
+        Quoted identifiers escape their quote character by doubling it
+        (e.g. "a""b"), so collapse those pairs back to a single character.
+        Bracket-quoted identifiers ([alias]) have no such escaping here.
+        """
+        raw = identifier_ref.raw
+        if not identifier_ref.is_type("quoted_identifier") or len(raw) < 2:
+            return raw
+        if raw.startswith("[") and raw.endswith("]"):
+            return raw[1:-1]
+        quote = raw[0]
+        return raw[1:-1].replace(quote + quote, quote)
+
     def _lint_aliases(self, from_expression_elements) -> Optional[list[LintResult]]:
         """Lint all table aliases."""
         # A buffer to keep any violations.
@@ -92,8 +108,12 @@ class Rule_AL06(BaseRule):
 
             alias_identifier_ref = alias_exp_ref.get_child("identifier")
 
+            # Measure the identifier itself, not its quoting. A quoted
+            # alias like "o" is one character long, not three.
+            alias_length = len(self._unquoted_identifier_contents(alias_identifier_ref))
+
             if self.min_alias_length is not None:
-                if len(alias_identifier_ref.raw) < self.min_alias_length:
+                if alias_length < self.min_alias_length:
                     violation_buff.append(
                         LintResult(
                             anchor=alias_identifier_ref,
@@ -104,7 +124,7 @@ class Rule_AL06(BaseRule):
                     )
 
             if self.max_alias_length is not None:
-                if len(alias_identifier_ref.raw) > self.max_alias_length:
+                if alias_length > self.max_alias_length:
                     violation_buff.append(
                         LintResult(
                             anchor=alias_identifier_ref,
