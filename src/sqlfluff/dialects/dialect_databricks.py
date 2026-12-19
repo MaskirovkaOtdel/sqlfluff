@@ -1943,7 +1943,16 @@ class AlterTableStatementSegment(sparksql.AlterTableStatementSegment):
             Sequence(
                 "ADD",
                 Ref("IfNotExistsGrammar", optional=True),
-                AnyNumberOf(Ref("AlterPartitionGrammar")),
+                AnyNumberOf(
+                    Sequence(
+                        Ref("AlterPartitionGrammar"),
+                        Sequence(
+                            "LOCATION",
+                            Ref("QuotedLiteralSegment"),
+                            optional=True,
+                        ),
+                    ),
+                ),
             ),
             Sequence(
                 "DROP",
