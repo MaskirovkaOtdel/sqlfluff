@@ -24,6 +24,12 @@ ALTER TABLE StudentInfo ADD IF NOT EXISTS PARTITION (
     Age = 18
 ) PARTITION (Age = 20);
 
+-- Add a partition with a custom location
+ALTER TABLE t ADD PARTITION (dt = '2024-01-01') LOCATION '/data/p';
+
+-- Add multiple partitions, each with its own location
+ALTER TABLE t ADD IF NOT EXISTS PARTITION (dt = '2024-01-01') LOCATION '/data/p' PARTITION (dt = '2024-01-02') LOCATION '/data/q';
+
 -- Drop a partition from the table
 ALTER TABLE StudentInfo DROP IF EXISTS PARTITION (Age = 18);
 

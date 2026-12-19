@@ -3,7 +3,7 @@
 # computed by SQLFluff when running the tests. Please run
 # `python test/generate_parse_fixture_yml.py`  to generate them after adding or
 # altering SQL files.
-_hash: 8ab010709e40c560a464020e4c67bb7ee1ab08342c383ed3ed51eb6ff6a90bbb
+_hash: eb7d6bfcd7ed158a957241774c53f0c19eed890c5b0497df92a3d66851ca35c1
 file:
 - statement:
     alter_table_statement:
@@ -144,6 +144,58 @@ file:
           raw_comparison_operator: '='
         numeric_literal: '20'
         end_bracket: )
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: ADD
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-01'"
+        end_bracket: )
+    - keyword: LOCATION
+    - quoted_literal: "'/data/p'"
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: ADD
+    - keyword: IF
+    - keyword: NOT
+    - keyword: EXISTS
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-01'"
+        end_bracket: )
+    - keyword: LOCATION
+    - quoted_literal: "'/data/p'"
+    - keyword: PARTITION
+    - bracketed:
+        start_bracket: (
+        column_reference:
+          naked_identifier: dt
+        comparison_operator:
+          raw_comparison_operator: '='
+        quoted_literal: "'2024-01-02'"
+        end_bracket: )
+    - keyword: LOCATION
+    - quoted_literal: "'/data/q'"
 - statement_terminator: ;
 - statement:
     alter_table_statement:

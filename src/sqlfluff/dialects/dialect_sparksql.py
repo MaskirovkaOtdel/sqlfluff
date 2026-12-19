@@ -1503,8 +1503,17 @@ class AlterTableStatementSegment(ansi.AlterTableStatementSegment):
                 "ADD",
                 Ref("IfNotExistsGrammar", optional=True),
                 AnyNumberOf(
-                    Ref("PartitionSpecGrammar"),
-                    Ref("PartitionFieldGrammar"),
+                    Sequence(
+                        OneOf(
+                            Ref("PartitionSpecGrammar"),
+                            Ref("PartitionFieldGrammar"),
+                        ),
+                        Sequence(
+                            "LOCATION",
+                            Ref("QuotedLiteralSegment"),
+                            optional=True,
+                        ),
+                    ),
                     min_times=1,
                 ),
             ),
