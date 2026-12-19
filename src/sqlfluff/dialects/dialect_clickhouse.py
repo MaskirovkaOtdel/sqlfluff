@@ -3631,6 +3631,77 @@ class AlterTableStatementSegment(BaseSegment):
                             optional=True,
                         ),
                     ),
+                    # ALTER TABLE ... ADD INDEX name expr TYPE type GRANULARITY n
+                    Sequence(
+                        "ADD",
+                        "INDEX",
+                        Ref("IfNotExistsGrammar", optional=True),
+                        Ref("SingleIdentifierGrammar"),  # Index name
+                        Ref("ExpressionSegment"),  # Index expression
+                        "TYPE",
+                        OneOf(
+                            # Parameterised index types, e.g. set(3),
+                            # ngrambf_v1(3, 256, 2, 0) or tokenbf_v1(512, 3, 0)
+                            Sequence(
+                                OneOf(
+                                    Ref("SingleIdentifierGrammar"),
+                                    # "SET" is a reserved keyword, but also
+                                    # an index type: set(max_rows)
+                                    "SET",
+                                ),
+                                Bracketed(
+                                    Delimited(Ref("ExpressionSegment")),
+                                ),
+                            ),
+                            Ref("DatatypeSegment"),  # Index type
+                        ),
+                        "GRANULARITY",
+                        Ref("NumericLiteralSegment"),
+                    ),
+                    # ALTER TABLE ... DROP INDEX [IF EXISTS] name
+                    Sequence(
+                        "DROP",
+                        "INDEX",
+                        Ref("IfExistsGrammar", optional=True),
+                        Ref("SingleIdentifierGrammar"),  # Index name
+                    ),
+                    # ALTER TABLE ... MATERIALIZE INDEX name [IN PARTITION ...]
+                    Sequence(
+                        "MATERIALIZE",
+                        "INDEX",
+                        Ref("IfExistsGrammar", optional=True),
+                        Ref("SingleIdentifierGrammar"),  # Index name
+                        Sequence(
+                            "IN",
+                            "PARTITION",
+                            Ref("PartitionExpressionGrammar"),
+                            optional=True,
+                        ),
+                    ),
+                    # ALTER TABLE ... CLEAR INDEX name [IN PARTITION ...]
+                    Sequence(
+                        "CLEAR",
+                        "INDEX",
+                        Ref("IfExistsGrammar", optional=True),
+                        Ref("SingleIdentifierGrammar"),  # Index name
+                        Sequence(
+                            "IN",
+                            "PARTITION",
+                            Ref("PartitionExpressionGrammar"),
+                            optional=True,
+                        ),
+                    ),
+                    # ALTER TABLE ... MATERIALIZE TTL [IN PARTITION ...]
+                    Sequence(
+                        "MATERIALIZE",
+                        "TTL",
+                        Sequence(
+                            "IN",
+                            "PARTITION",
+                            Ref("PartitionExpressionGrammar"),
+                            optional=True,
+                        ),
+                    ),
                 ),
                 terminators=[Ref("SettingsClauseSegment")],
             ),

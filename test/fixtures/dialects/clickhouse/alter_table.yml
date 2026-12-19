@@ -3,7 +3,7 @@
 # computed by SQLFluff when running the tests. Please run
 # `python test/generate_parse_fixture_yml.py`  to generate them after adding or
 # altering SQL files.
-_hash: d56aea98fd7d56e91d15cb18ef00e4525412263168c361e0812a1a488f5e4518
+_hash: 5c6215823363e169f62858febd7c5cab1e3c102e1db8ec6ccb292c125effa644
 file:
 - statement:
     alter_table_statement:
@@ -2751,4 +2751,166 @@ file:
         comparison_operator:
           raw_comparison_operator: '='
         numeric_literal: '10'
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: ADD
+    - keyword: INDEX
+    - naked_identifier: idx1
+    - expression:
+        bracketed:
+          start_bracket: (
+          expression:
+            column_reference:
+              naked_identifier: a
+          end_bracket: )
+    - keyword: TYPE
+    - data_type:
+        data_type_identifier: minmax
+    - keyword: GRANULARITY
+    - numeric_literal: '1'
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: ADD
+    - keyword: INDEX
+    - naked_identifier: idx1
+    - expression:
+        column_reference:
+          naked_identifier: expr
+    - keyword: TYPE
+    - data_type:
+        data_type_identifier: type1
+    - keyword: GRANULARITY
+    - numeric_literal: '1'
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: ADD
+    - keyword: INDEX
+    - keyword: IF
+    - keyword: NOT
+    - keyword: EXISTS
+    - naked_identifier: idx1
+    - expression:
+        bracketed:
+          start_bracket: (
+          expression:
+            column_reference:
+              naked_identifier: a
+          end_bracket: )
+    - keyword: TYPE
+    - keyword: set
+    - bracketed:
+        start_bracket: (
+        expression:
+          numeric_literal: '3'
+        end_bracket: )
+    - keyword: GRANULARITY
+    - numeric_literal: '1'
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: DROP
+    - keyword: INDEX
+    - naked_identifier: idx1
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: DROP
+    - keyword: INDEX
+    - keyword: IF
+    - keyword: EXISTS
+    - naked_identifier: idx1
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: MATERIALIZE
+    - keyword: INDEX
+    - naked_identifier: idx1
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: MATERIALIZE
+    - keyword: INDEX
+    - naked_identifier: idx1
+    - keyword: IN
+    - keyword: PARTITION
+    - quoted_identifier: "'2024'"
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: MATERIALIZE
+    - keyword: INDEX
+    - naked_identifier: idx1
+    - keyword: IN
+    - keyword: PARTITION
+    - keyword: ID
+    - quoted_identifier: "'2024'"
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: CLEAR
+    - keyword: INDEX
+    - naked_identifier: idx1
+    - keyword: IN
+    - keyword: PARTITION
+    - quoted_identifier: "'2024'"
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: MATERIALIZE
+    - keyword: TTL
+- statement_terminator: ;
+- statement:
+    alter_table_statement:
+    - keyword: ALTER
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: t
+    - keyword: MATERIALIZE
+    - keyword: TTL
+    - keyword: IN
+    - keyword: PARTITION
+    - quoted_identifier: "'2024'"
 - statement_terminator: ;
