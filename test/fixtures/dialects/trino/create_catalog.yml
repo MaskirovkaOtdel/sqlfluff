@@ -1,0 +1,85 @@
+# YML test files are auto-generated from SQL files and should not be edited by
+# hand. To help enforce this, the "hash" field in the file must match a hash
+# computed by SQLFluff when running the tests. Please run
+# `python test/generate_parse_fixture_yml.py`  to generate them after adding or
+# altering SQL files.
+_hash: d3e517be262c3c58be7b12b49d7349d7901f46ae997eca78afc83389fac483bc
+file:
+- statement:
+    create_catalog_statement:
+    - keyword: CREATE
+    - keyword: CATALOG
+    - naked_identifier: memory
+    - keyword: USING
+    - naked_identifier: memory
+- statement_terminator: ;
+- statement:
+    create_catalog_statement:
+    - keyword: CREATE
+    - keyword: CATALOG
+    - keyword: IF
+    - keyword: NOT
+    - keyword: EXISTS
+    - naked_identifier: memory
+    - keyword: USING
+    - naked_identifier: memory
+- statement_terminator: ;
+- statement:
+    create_catalog_statement:
+    - keyword: CREATE
+    - keyword: CATALOG
+    - naked_identifier: tpch
+    - keyword: USING
+    - naked_identifier: tpch
+    - keyword: WITH
+    - bracketed:
+        start_bracket: (
+        naked_identifier: splits_per_node
+        comparison_operator:
+          raw_comparison_operator: '='
+        expression:
+          numeric_literal: '4'
+        end_bracket: )
+- statement_terminator: ;
+- statement:
+    create_catalog_statement:
+    - keyword: CREATE
+    - keyword: CATALOG
+    - naked_identifier: c
+    - keyword: USING
+    - naked_identifier: postgresql
+    - keyword: WITH
+    - bracketed:
+        start_bracket: (
+        naked_identifier: connection_url
+        comparison_operator:
+          raw_comparison_operator: '='
+        expression:
+          quoted_literal: "'jdbc:postgresql://example.net:5432/users'"
+        end_bracket: )
+- statement_terminator: ;
+- statement:
+    create_catalog_statement:
+    - keyword: CREATE
+    - keyword: CATALOG
+    - naked_identifier: hive
+    - keyword: USING
+    - naked_identifier: hive
+    - keyword: WITH
+    - bracketed:
+      - start_bracket: (
+      - quoted_identifier: '"hive.metastore.uri"'
+      - comparison_operator:
+          raw_comparison_operator: '='
+      - expression:
+          quoted_literal: "'thrift://example.net:9083'"
+      - comma: ','
+      - naked_identifier: hive
+      - dot: .
+      - naked_identifier: recursive_directories
+      - comparison_operator:
+          raw_comparison_operator: '='
+      - expression:
+          quoted_literal: "'true'"
+      - end_bracket: )
+- statement_terminator: ;

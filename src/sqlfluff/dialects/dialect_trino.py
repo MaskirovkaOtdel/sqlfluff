@@ -690,6 +690,7 @@ class StatementSegment(ansi.StatementSegment):
         Ref("AlterTableStatementSegment"),
         Ref("AnalyzeStatementSegment"),
         Ref("CommentOnStatementSegment"),
+        Ref("CreateCatalogStatementSegment"),
         Ref("CreateFunctionStatementSegment"),
         Ref("CreateRoleStatementSegment"),
         Ref("CreateSchemaStatementSegment"),
@@ -1082,6 +1083,46 @@ class LambdaExpressionSegment(BaseSegment):
         ),
         Ref("LambdaArrowSegment"),
         Ref("ExpressionSegment"),
+    )
+
+
+class CreateCatalogStatementSegment(BaseSegment):
+    """A `CREATE CATALOG` statement.
+
+    As per docs https://trino.io/docs/current/sql/create-catalog.html
+    """
+
+    type = "create_catalog_statement"
+
+    match_grammar = Sequence(
+        "CREATE",
+        "CATALOG",
+        Ref("IfNotExistsGrammar", optional=True),
+        Ref("SingleIdentifierGrammar"),
+        "USING",
+        Ref("SingleIdentifierGrammar"),
+        Sequence(
+            "WITH",
+            Bracketed(
+                Delimited(
+                    Sequence(
+                        OneOf(
+                            Ref("QuotedLiteralSegment"),
+                            Sequence(
+                                Ref("SingleIdentifierGrammar"),
+                                AnyNumberOf(
+                                    Ref("DotSegment"),
+                                    Ref("SingleIdentifierGrammar"),
+                                ),
+                            ),
+                        ),
+                        Ref("EqualsSegment"),
+                        Ref("ExpressionSegment"),
+                    ),
+                ),
+            ),
+            optional=True,
+        ),
     )
 
 
