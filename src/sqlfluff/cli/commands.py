@@ -93,6 +93,27 @@ def apply_recursion_limit(
             )
 
 
+def _escape_github_workflow_command_data(value: str) -> str:
+    """Escape a value used as data in a GitHub workflow command.
+
+    See: https://docs.github.com/en/actions/using-workflows/workflow-commands-for-github-actions
+    """
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _escape_github_workflow_command_property(value: str) -> str:
+    """Escape a value used as a property in a GitHub workflow command.
+
+    Property values additionally escape ``:`` and ``,``, which are
+    delimiters in the workflow command property syntax.
+    """
+    return (
+        _escape_github_workflow_command_data(value)
+        .replace(":", "%3A")
+        .replace(",", "%2C")
+    )
+
+
 if TYPE_CHECKING:  # pragma: no cover
     from mypy_extensions import mypyc_attr
 else:
@@ -936,7 +957,9 @@ def lint(
 
             # Add a group, titled with the filename
             if record["violations"]:
-                github_result_native.append(f"::group::{filepath}")
+                github_result_native.append(
+                    "::group::" + _escape_github_workflow_command_data(filepath)
+                )
 
             for violation in record["violations"]:
                 # NOTE: The output format is designed for GitHub action:
@@ -950,7 +973,9 @@ def lint(
                 line = "::notice " if violation["warning"] else f"::{annotation_level} "
 
                 line += "title=SQLFluff,"
-                line += f"file={filepath},"
+                line += (
+                    "file=" + _escape_github_workflow_command_property(filepath) + ","
+                )
                 line += f"line={violation['start_line_no']},"
                 line += f"col={violation['start_line_pos']}"
                 if "end_line_no" in violation:
@@ -958,9 +983,10 @@ def lint(
                 if "end_line_pos" in violation:
                     line += f",endColumn={violation['end_line_pos']}"
                 line += "::"
-                line += f"{violation['code']}: {violation['description']}"
+                message = f"{violation['code']}: {violation['description']}"
                 if violation["name"]:
-                    line += f" [{violation['name']}]"
+                    message += f" [{violation['name']}]"
+                line += _escape_github_workflow_command_data(message)
 
                 github_result_native.append(line)
 

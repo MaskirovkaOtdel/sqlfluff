@@ -21,6 +21,8 @@ from click.testing import CliRunner
 # We import the library directly here to get the version
 import sqlfluff
 from sqlfluff.cli.commands import (
+    _escape_github_workflow_command_data,
+    _escape_github_workflow_command_property,
     cli_format,
     dialects,
     fix,
@@ -2734,6 +2736,70 @@ def test__cli__command_lint_serialize_github_annotation_native(
         ret_code=1,
     )
     assert result.stdout == expected_output.format(filename=fpath_normalised)
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        ("plain", "plain"),
+        ("100%", "100%25"),
+        ("a\nb", "a%0Ab"),
+        ("a\rb", "a%0Db"),
+        # Colons and commas are only delimiters in properties, not data.
+        ("a:b,c", "a:b,c"),
+    ],
+)
+def test__cli__github_workflow_command_data_escaping(value, expected):
+    """Test escaping of data in GitHub workflow commands."""
+    assert _escape_github_workflow_command_data(value) == expected
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        ("plain", "plain"),
+        ("100%", "100%25"),
+        ("a\nb", "a%0Ab"),
+        ("a\rb", "a%0Db"),
+        ("a:b", "a%3Ab"),
+        ("a,b", "a%2Cb"),
+        ("a,b:c", "a%2Cb%3Ac"),
+    ],
+)
+def test__cli__github_workflow_command_property_escaping(value, expected):
+    """Test escaping of properties in GitHub workflow commands."""
+    assert _escape_github_workflow_command_property(value) == expected
+
+
+def test__cli__command_lint_serialize_github_annotation_native_escaping(tmp_path):
+    """Test that github-annotation-native output escapes special characters."""
+    fpath = tmp_path / "a,b 100%.sql"
+    fpath.write_text("SELECT * FROM tbl_a\n")
+    result = invoke_assert_code(
+        args=[
+            lint,
+            (
+                str(fpath),
+                "--dialect",
+                "ansi",
+                "--format",
+                "github-annotation-native",
+                "--annotation-level",
+                "error",
+                "--disable-progress-bar",
+            ),
+        ],
+        ret_code=1,
+    )
+    # The raw filepath would corrupt the workflow command: the comma
+    # would split the `file` property and the `%` is the escape prefix.
+    assert "a,b 100%.sql" not in result.stdout
+    # The `file` property escapes the comma as well as the `%`.
+    assert "a%2Cb 100%25.sql" in result.stdout
+    group_line = result.stdout.splitlines()[0]
+    assert group_line.startswith("::group::")
+    # The group title is command data, so only the `%` is escaped there.
+    assert "a,b 100%25.sql" in group_line
 
 
 @pytest.mark.parametrize(
