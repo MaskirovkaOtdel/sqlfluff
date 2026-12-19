@@ -518,3 +518,57 @@ test_fail_postgres_dml_ctes_not_flagged:
       dialect: postgres
   line_numbers:
     - 2
+
+test_fail_transitively_unused_cte_chain:
+  desc: CTE "a" is only referenced by CTE "b", which is itself unused, so both are flagged.
+  fail_str: |
+    WITH a AS (
+      SELECT 1 AS x
+    ),
+    b AS (
+      SELECT * FROM a
+    )
+    SELECT 1
+  line_numbers:
+    - 1
+    - 4
+
+test_fail_self_referencing_cte_unused:
+  desc: A recursive CTE referenced only by itself is still unused.
+  fail_str: |
+    WITH RECURSIVE r AS (
+      SELECT 1 AS n
+      UNION ALL
+      SELECT n + 1 FROM r WHERE n < 3
+    )
+    SELECT * FROM tbl
+  configs:
+    core:
+      dialect: postgres
+  line_numbers:
+    - 1
+
+test_pass_recursive_cte_used:
+  pass_str: |
+    WITH RECURSIVE r AS (
+      SELECT 1 AS n
+      UNION ALL
+      SELECT n + 1 FROM r WHERE n < 3
+    )
+    SELECT * FROM r
+  configs:
+    core:
+      dialect: postgres
+
+test_pass_diamond_cte_usage:
+  pass_str: |
+    WITH a AS (
+      SELECT 1 AS x
+    ),
+    b AS (
+      SELECT * FROM a
+    ),
+    c AS (
+      SELECT * FROM a
+    )
+    SELECT * FROM b JOIN c ON b.x = c.x

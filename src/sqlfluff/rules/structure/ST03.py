@@ -82,13 +82,46 @@ class Rule_ST03(BaseRule):
             if not _is_data_modifying_cte(cte)
         }
 
-        # Work through all the references in the file, checking off CTES as the
-        # are referenced.
-        for reference in context.segment.recursive_crawl("table_reference"):
-            non_data_modifying_ctes.pop(reference.raw_normalized(False).upper(), None)
+        # Build the CTE dependency graph: an edge from a CTE to every other
+        # CTE referenced inside its own definition. A reference only counts
+        # as a "use" if it is reachable from the main (non-CTE) query body,
+        # so references from inside other CTE definitions - and a CTE's
+        # reference to itself - do not by themselves keep a CTE alive.
+        cte_names = set(query.ctes)
+        dependencies: dict[str, set[str]] = {}
+        for cte_name, cte_query in query.ctes.items():
+            cte_def = cte_query.cte_definition_segment
+            assert cte_def is not None
+            dependencies[cte_name] = {
+                ref.raw_normalized(False).upper()
+                for ref in cte_def.recursive_crawl("table_reference")
+            } & cte_names
 
-        # For any left un-referenced at the end. Raise an issue about them.
+        # Seed reachability with the CTEs referenced directly by the main
+        # query body (i.e. anywhere outside a CTE definition), plus any
+        # data-modifying CTEs: those always execute, so CTEs they depend
+        # on are used as well.
+        reachable: set[str] = {
+            ref.raw_normalized(False).upper()
+            for ref in context.segment.recursive_crawl(
+                "table_reference",
+                no_recursive_seg_type="common_table_expression",
+            )
+        } & cte_names
+        reachable |= cte_names - set(non_data_modifying_ctes)
+
+        # Walk the graph from the seeds.
+        stack = list(reachable)
+        while stack:
+            for dep in dependencies[stack.pop()]:
+                if dep not in reachable:
+                    reachable.add(dep)
+                    stack.append(dep)
+
+        # For any CTEs not reachable at the end, raise an issue about them.
         for name in non_data_modifying_ctes.values():
+            if name.upper() in reachable:
+                continue
             cte = query.ctes[name]
             result += [
                 LintResult(
