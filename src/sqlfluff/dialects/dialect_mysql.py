@@ -2293,6 +2293,7 @@ class StatementSegment(ansi.StatementSegment):
             Ref("StopReplicaStatementSegment"),
             Ref("PurgeBinaryLogsStatementSegment"),
             Ref("HelpStatementSegment"),
+            Ref("HandlerStatementSegment"),
             Ref("CheckTableStatementSegment"),
             Ref("ChecksumTableStatementSegment"),
             Ref("AnalyzeTableStatementSegment"),
@@ -4278,6 +4279,66 @@ class PurgeBinaryLogsStatementSegment(BaseSegment):
                     Ref("ExpressionSegment"),
                 ),
             ),
+        ),
+    )
+
+
+class HandlerStatementSegment(BaseSegment):
+    """A `HANDLER` statement.
+
+    https://dev.mysql.com/doc/refman/8.0/en/handler.html
+    """
+
+    type = "handler_statement"
+
+    match_grammar = Sequence(
+        "HANDLER",
+        Ref("TableReferenceSegment"),
+        OneOf(
+            Sequence(
+                "OPEN",
+                Ref("AliasExpressionSegment", optional=True),
+            ),
+            Sequence(
+                "READ",
+                OneOf(
+                    # Without an index name, the primary key is used
+                    # and only FIRST and NEXT are permitted.
+                    OneOf("FIRST", "NEXT"),
+                    Sequence(
+                        OneOf(
+                            Ref("IndexReferenceSegment"),
+                            "PRIMARY",
+                        ),
+                        OneOf(
+                            "FIRST",
+                            "NEXT",
+                            "PREV",
+                            "LAST",
+                            Sequence(
+                                OneOf(
+                                    Ref("EqualsSegment"),
+                                    Sequence(
+                                        OneOf(
+                                            Ref("LessThanSegment"),
+                                            Ref("GreaterThanSegment"),
+                                        ),
+                                        Ref("EqualsSegment", optional=True),
+                                    ),
+                                ),
+                                Bracketed(
+                                    Delimited(
+                                        Ref("Expression_A_Grammar"),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+                Ref("WhereClauseSegment", optional=True),
+                Ref("LimitClauseSegment", optional=True),
+            ),
+            "CLOSE",
         ),
     )
 
