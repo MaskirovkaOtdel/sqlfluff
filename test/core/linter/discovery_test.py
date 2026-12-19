@@ -136,6 +136,58 @@ def test__linter__path_from_paths__ignore_utf8(tmp_path, cp949_locale, encoding)
     assert [os.path.basename(path) for path in paths] == ["found.sql"]
 
 
+def _make_symlink(source, link):
+    """Create a symlink, skipping the test if the platform refuses."""
+    try:
+        os.symlink(source, link, target_is_directory=True)
+    except OSError:  # pragma: no cover
+        pytest.skip("Symlinks are not available on this platform.")
+
+
+def test__linter__path_from_paths__symlinked_dir(tmp_path):
+    """Test that sql files under a symlinked directory are discovered."""
+    real_dir = tmp_path / "real"
+    real_dir.mkdir()
+    (real_dir / "query.sql").write_text("SELECT 1\n", encoding="utf-8")
+    root_dir = tmp_path / "root"
+    root_dir.mkdir()
+    (root_dir / "plain.sql").write_text("SELECT 1\n", encoding="utf-8")
+    _make_symlink(str(real_dir), str(root_dir / "linkdir"))
+
+    paths = paths_from_path(str(root_dir))
+
+    assert sorted(os.path.basename(path) for path in paths) == [
+        "plain.sql",
+        "query.sql",
+    ]
+    # The query is discovered through the symlinked directory.
+    assert any("linkdir" in path.split(os.sep) for path in paths)
+
+
+def test__linter__path_from_paths__symlink_loop_and_duplicate(tmp_path, caplog):
+    """Test symlink loops terminate and duplicate links are followed once."""
+    real_dir = tmp_path / "real"
+    real_dir.mkdir()
+    (real_dir / "query.sql").write_text("SELECT 1\n", encoding="utf-8")
+    # A symlink inside the real directory pointing back at its parent,
+    # which would loop forever if followed without cycle protection.
+    _make_symlink(str(tmp_path), str(real_dir / "cycle"))
+    root_dir = tmp_path / "root"
+    root_dir.mkdir()
+    (root_dir / "plain.sql").write_text("SELECT 1\n", encoding="utf-8")
+    # Two links to the same directory: its files should only appear once.
+    _make_symlink(str(real_dir), str(root_dir / "link_a"))
+    _make_symlink(str(real_dir), str(root_dir / "link_b"))
+
+    with caplog.at_level("WARNING", logger="sqlfluff.linter"):
+        paths = paths_from_path(str(root_dir))
+
+    basenames = sorted(os.path.basename(path) for path in paths)
+    assert basenames == ["plain.sql", "query.sql"]
+    # The pruning of the loop/duplicate is warned about, not silent.
+    assert "already been visited" in caplog.text
+
+
 def test__linter__path_from_paths__specific_bad_ext():
     """Test we get no match if a path with the wrong extension is passed."""
     assert paths_from_path("README.md") == []

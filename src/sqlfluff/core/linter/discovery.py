@@ -198,7 +198,21 @@ def _iter_files_in_path(
     inner_ignore_specs: IgnoreSpecRecords = []
     ignore_filename_set = frozenset(ignore_file_loaders.keys())
 
-    for dirname, subdirs, filenames in os.walk(path, topdown=True):
+    # Follow symlinked directories, but track every directory we descend
+    # into by its (device, inode) identity so that symlink loops (and the
+    # same directory linked from two places) cannot cause infinite
+    # recursion or duplicate discovery. Directories are marked as visited
+    # when they are kept during pruning below, before os.walk descends
+    # into them, so sibling links to one target are only followed once.
+    visited_dirs: set[tuple[int, int]] = set()
+    try:
+        root_stat = os.stat(path)
+    except OSError:  # pragma: no cover
+        pass
+    else:
+        visited_dirs.add((root_stat.st_dev, root_stat.st_ino))
+
+    for dirname, subdirs, filenames in os.walk(path, topdown=True, followlinks=True):
         # Before adding new ignore specs, remove any which are no longer relevant
         # as indicated by us no longer being in a subdirectory of them.
         # NOTE: Slice so we can modify as we go.
@@ -228,6 +242,26 @@ def _iter_files_in_path(
             ) or _check_ignore_specs(absolute_path, inner_ignore_specs):
                 subdirs.remove(subdir)
                 continue
+
+            # Prune directories we have already descended into, e.g. a
+            # symlink pointing at an ancestor (a loop) or at a directory
+            # already reached through another link. Warn rather than
+            # skipping silently so the reduced coverage is visible.
+            try:
+                subdir_stat = os.stat(os.path.join(dirname, subdir))
+            except OSError:  # pragma: no cover
+                continue
+            subdir_key = (subdir_stat.st_dev, subdir_stat.st_ino)
+            if subdir_key in visited_dirs:
+                linter_logger.warning(
+                    "Skipping directory %s: it has already been visited "
+                    "through another path, which may indicate a symlink "
+                    "loop or a duplicate link.",
+                    os.path.join(dirname, subdir),
+                )
+                subdirs.remove(subdir)
+                continue
+            visited_dirs.add(subdir_key)
 
         # Then look for any relevant sql files in the path.
         for filename in filenames:
