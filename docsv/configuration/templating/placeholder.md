@@ -53,6 +53,9 @@ WHERE bla = ${my_name} or WHERE bla = $my_name or
 -- dollar_surround (DbUp compatible variable)
 WHERE bla = $my_name$
 
+-- flyway_var (Flyway placeholder, may contain a prefix before a colon)
+USE ${flyway:database}.schema_name
+
 -- question_mark
 WHERE bla = ?
 
