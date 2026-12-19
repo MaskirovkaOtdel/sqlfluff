@@ -61,7 +61,10 @@ def _resolve_path(filepath: str, val: str) -> list[str]:
     Handles both exact paths and wildcard patterns.
     """
     directory = os.path.dirname(filepath)
-    search_path = os.path.join(directory, val)
+    # Escape the directory so that any glob metacharacters in the
+    # project's own path (e.g. "project[1]") are treated literally.
+    # Only the configured value may contain glob patterns.
+    search_path = os.path.join(glob.escape(directory), val)
 
     # Use glob which handles both wildcard patterns and exact matches
     matches = glob.glob(search_path)

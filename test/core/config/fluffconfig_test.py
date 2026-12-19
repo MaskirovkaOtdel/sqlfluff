@@ -566,6 +566,32 @@ def test_resolve_path_no_matches(tmp_path):
     assert len(matches) == 0
 
 
+def test_resolve_path_glob_metacharacters_in_directory(tmp_path):
+    """Test _resolve_path when the project directory contains glob characters.
+
+    Directories such as "project[1]" are common (e.g. browser download
+    folders) and must be treated literally, not as a glob character class.
+    """
+    from sqlfluff.core.config.file import _resolve_path
+
+    project_dir = tmp_path / "project[1]"
+    macros_dir = project_dir / "macros"
+    macros_dir.mkdir(parents=True)
+    (macros_dir / "macro1.sql").touch()
+    (macros_dir / "macro2.sql").touch()
+
+    config_path = str(project_dir / ".sqlfluff")
+
+    # Exact paths resolve.
+    exact_matches = _resolve_path(config_path, "macros/macro1.sql")
+    assert len(exact_matches) == 1
+    assert "macro1.sql" in exact_matches[0]
+
+    # Glob patterns in the configured value still work.
+    glob_matches = _resolve_path(config_path, "macros/*.sql")
+    assert len(glob_matches) == 2
+
+
 def test_resolve_paths_in_config_comma_separated(tmp_path):
     """Test that _resolve_paths_in_config handles comma-separated glob patterns."""
     from sqlfluff.core.config.file import _resolve_paths_in_config
