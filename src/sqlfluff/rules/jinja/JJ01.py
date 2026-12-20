@@ -160,7 +160,12 @@ class Rule_JJ01(BaseRule):
         # Work through the templated slices
         for raw_slice in context.templated_file.raw_sliced:
             # We only want templated slices.
-            if raw_slice.slice_type not in ("templated", "block_start", "block_end"):
+            if raw_slice.slice_type not in (
+                "templated",
+                "block_start",
+                "block_end",
+                "comment",
+            ):
                 continue
 
             stripped = raw_slice.raw.strip()

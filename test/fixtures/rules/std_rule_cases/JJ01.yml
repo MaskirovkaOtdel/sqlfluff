@@ -68,3 +68,11 @@ test_pass_python_templater:
       python:
         context:
           my_table: foo
+
+test_fail_jinja_comment_no_space:
+  # NOTE: Single-quoted so YAML does not treat " #" as a comment.
+  fail_str: 'SELECT {#comment#} a FROM tbl'
+  fix_str: 'SELECT {# comment #} a FROM tbl'
+
+test_pass_jinja_comment:
+  pass_str: 'SELECT {# comment #} a FROM tbl'
