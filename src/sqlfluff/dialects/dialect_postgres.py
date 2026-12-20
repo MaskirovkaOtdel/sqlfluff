@@ -1565,12 +1565,12 @@ class DatatypeSegment(ansi.DatatypeSegment):
                     # numeric types [(precision)]
                     Sequence(
                         OneOf("FLOAT"),
-                        Ref("BracketedArguments", optional=True),
+                        Ref("LengthTypeArguments", optional=True),
                     ),
                     # numeric types [precision ["," scale])]
                     Sequence(
                         OneOf("DECIMAL", "DEC", "NUMERIC"),
-                        Ref("BracketedArguments", optional=True),
+                        Ref("NumericTypeArguments", optional=True),
                     ),
                     # monetary type
                     "MONEY",
@@ -1594,7 +1594,7 @@ class DatatypeSegment(ansi.DatatypeSegment):
                                 Sequence("NATIONAL", "CHAR", "VARYING"),
                                 "VARCHAR",
                             ),
-                            Ref("BracketedArguments", optional=True),
+                            Ref("LengthTypeArguments", optional=True),
                         ),
                         "TEXT",
                     ),
@@ -1612,7 +1612,7 @@ class DatatypeSegment(ansi.DatatypeSegment):
                     Sequence(
                         "BIT",
                         OneOf("VARYING", optional=True),
-                        Ref("BracketedArguments", optional=True),
+                        Ref("LengthTypeArguments", optional=True),
                     ),
                     # uuid type
                     "UUID",
@@ -1632,7 +1632,7 @@ class DatatypeSegment(ansi.DatatypeSegment):
                     # pgvector types
                     Sequence(
                         "VECTOR",
-                        Ref("BracketedArguments", optional=True),
+                        Ref("LengthTypeArguments", optional=True),
                     ),
                 ),
             ),

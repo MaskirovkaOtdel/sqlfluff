@@ -26,7 +26,6 @@ from sqlfluff.core.dialects.common import (
 from sqlfluff.core.parser import (
     AnyNumberOf,
     AnySetOf,
-    Anything,
     BaseFileSegment,
     BaseSegment,
     BinaryOperatorSegment,
@@ -1067,6 +1066,79 @@ class BracketedArguments(BaseSegment):
     )
 
 
+class NumericTypeArguments(BaseSegment):
+    """Bracketed arguments for numeric types: a precision, optional scale.
+
+    e.g. the `(10, 2)` part of `DECIMAL(10, 2)`. Keeps the
+    `bracketed_arguments` type so valid parse trees are unchanged.
+    An empty or over-long list does not match, so the enclosing
+    construct reports the section as unparsable (#8589).
+    """
+
+    type = "bracketed_arguments"
+    match_grammar = Bracketed(
+        Sequence(
+            Ref("NumericLiteralSegment"),
+            Sequence(
+                Ref("CommaSegment"),
+                Ref("NumericLiteralSegment"),
+                optional=True,
+            ),
+        ),
+    )
+
+
+class LengthTypeArguments(BaseSegment):
+    """Bracketed argument for length types: a single length, or empty.
+
+    e.g. the `(3)` part of `VARCHAR(3)`. Keeps the
+    `bracketed_arguments` type so valid parse trees are unchanged.
+    Empty brackets are allowed because some dialects accept
+    e.g. `VARCHAR()` (#8589).
+    """
+
+    type = "bracketed_arguments"
+    match_grammar = Bracketed(
+        Ref("NumericLiteralSegment", optional=True),
+    )
+
+
+class SridTypeArguments(BaseSegment):
+    """Bracketed argument for geospatial types: a single SRID or `ANY`.
+
+    e.g. the `(4326)` part of `GEOGRAPHY(4326)`. Keeps the
+    `bracketed_arguments` type so valid parse trees are unchanged.
+    """
+
+    type = "bracketed_arguments"
+    match_grammar = Bracketed(
+        OneOf(Ref("NumericLiteralSegment"), "ANY"),
+    )
+
+
+def _datatype_with_arguments(type_name: Matchable, arguments: str) -> Matchable:
+    """A type name, optionally schema qualified, then its arguments.
+
+    The name and its qualifier allow no gaps, but whitespace may come
+    before the arguments (`DECIMAL (10, 2)`).
+    """
+    return Sequence(
+        Sequence(
+            # Some dialects allow optional qualification of data types
+            # with schemas.
+            Sequence(
+                Ref("SingleIdentifierGrammar"),
+                Ref("DotSegment"),
+                allow_gaps=False,
+                optional=True,
+            ),
+            type_name,
+            allow_gaps=False,
+        ),
+        Ref(arguments, optional=True),
+    )
+
+
 class DatatypeSegment(BaseSegment):
     """A data type segment.
 
@@ -1074,6 +1146,48 @@ class DatatypeSegment(BaseSegment):
     """
 
     type = "data_type"
+
+    # Type names whose bracketed arguments take a documented, restricted
+    # form. They are matched explicitly below and excluded from the
+    # generic fallback, so a malformed argument list cannot fall back
+    # to the unconstrained `BracketedArguments` (#8589). Matched by raw
+    # text rather than as dialect keywords, because several dialects
+    # replace their keyword sets wholesale.
+    _numeric_type_names = MultiStringParser(
+        ("DECIMAL", "DEC", "NUMERIC", "NUMBER", "FLOAT"),
+        CodeSegment,
+        type="data_type_identifier",
+    )
+    _length_type_names = MultiStringParser(
+        (
+            "CHAR",
+            "CHARACTER",
+            "VARCHAR",
+            "BINARY",
+            "VARBINARY",
+            "NCHAR",
+            "NVARCHAR",
+        ),
+        CodeSegment,
+        type="data_type_identifier",
+    )
+    _integer_type_names = MultiStringParser(
+        ("INT", "INTEGER", "SMALLINT", "BIGINT", "TINYINT"),
+        CodeSegment,
+        type="data_type_identifier",
+    )
+    _srid_type_names = MultiStringParser(
+        ("GEOGRAPHY", "GEOMETRY"),
+        CodeSegment,
+        type="data_type_identifier",
+    )
+    _restricted_types = OneOf(
+        _numeric_type_names,
+        _length_type_names,
+        _integer_type_names,
+        _srid_type_names,
+    )
+
     match_grammar: Matchable = OneOf(
         Ref("TimeWithTZGrammar"),
         Sequence(
@@ -1085,22 +1199,27 @@ class DatatypeSegment(BaseSegment):
                 Sequence(
                     OneOf("CHARACTER", "BINARY"),
                     OneOf("VARYING", Sequence("LARGE", "OBJECT")),
+                    Ref("LengthTypeArguments", optional=True),
                 ),
-                Sequence(
-                    # Some dialects allow optional qualification of data types with
-                    # schemas
-                    Sequence(
-                        Ref("SingleIdentifierGrammar"),
-                        Ref("DotSegment"),
-                        allow_gaps=False,
-                        optional=True,
+                # Numeric types take a precision and an optional scale.
+                _datatype_with_arguments(_numeric_type_names, "NumericTypeArguments"),
+                # Fixed-length types take a single length.
+                _datatype_with_arguments(_length_type_names, "LengthTypeArguments"),
+                # Integer types take an optional display width.
+                _datatype_with_arguments(_integer_type_names, "LengthTypeArguments"),
+                # Geospatial types take a single SRID (or `ANY`).
+                _datatype_with_arguments(_srid_type_names, "SridTypeArguments"),
+                # Any other type, including dialect-specific and
+                # user-defined types. Their arguments are left
+                # unconstrained.
+                _datatype_with_arguments(
+                    Ref(
+                        "DatatypeIdentifierSegment",
+                        exclude=_restricted_types,
                     ),
-                    Ref("DatatypeIdentifierSegment"),
-                    allow_gaps=False,
+                    "BracketedArguments",
                 ),
             ),
-            # There may be no brackets for some data types
-            Ref("BracketedArguments", optional=True),
             AnyNumberOf(
                 "UNSIGNED",  # UNSIGNED MySQL
                 Ref("CharCharacterSetGrammar"),
@@ -3300,7 +3419,10 @@ class ColumnDefinitionSegment(BaseSegment):
     match_grammar: Matchable = Sequence(
         Ref("SingleIdentifierGrammar"),  # Column name
         Ref("DatatypeSegment"),  # Column type
-        Bracketed(Anything(), optional=True),  # For types like VARCHAR(100)
+        # NOTE: No bracketed fallback here. DatatypeSegment consumes the
+        # type's own bracketed arguments; a catch-all bracket here let
+        # over-long argument lists (e.g. DECIMAL(10, 2, 3)) through
+        # unchecked (#8589).
         AnyNumberOf(
             Ref("ColumnConstraintSegment", optional=True),
         ),

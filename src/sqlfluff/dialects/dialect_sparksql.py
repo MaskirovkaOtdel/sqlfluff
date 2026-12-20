@@ -1220,12 +1220,12 @@ class PrimitiveTypeSegment(BaseSegment):
         # CHAR, CHARACTER, and VARCHAR require mandatory length
         Sequence(
             OneOf("CHAR", "CHARACTER", "VARCHAR"),
-            Ref("BracketedArguments"),
+            Ref("LengthTypeArguments"),
         ),
         # DECIMAL, DEC, and NUMERIC have optional precision/scale
         Sequence(
             OneOf("DECIMAL", "DEC", "NUMERIC"),
-            Ref("BracketedArguments", optional=True),
+            Ref("NumericTypeArguments", optional=True),
         ),
         "BINARY",
         "INTERVAL",
@@ -1625,7 +1625,8 @@ class ColumnFieldDefinitionSegment(ansi.ColumnDefinitionSegment):
     match_grammar: Matchable = Sequence(
         Ref("ColumnReferenceSegment"),  # Column name
         Ref("DatatypeSegment"),  # Column type
-        Bracketed(Anything(), optional=True),  # For types like VARCHAR(100)
+        # No bracketed fallback: DatatypeSegment consumes the
+        # type's own bracketed arguments (#8589).
         AnyNumberOf(
             Ref("ColumnConstraintSegment", optional=True),
         ),

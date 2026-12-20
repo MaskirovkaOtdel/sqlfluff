@@ -1,0 +1,88 @@
+# YML test files are auto-generated from SQL files and should not be edited by
+# hand. To help enforce this, the "hash" field in the file must match a hash
+# computed by SQLFluff when running the tests. Please run
+# `python test/generate_parse_fixture_yml.py`  to generate them after adding or
+# altering SQL files.
+_hash: e6e89347991f9fe612a343570f9f0b0726917ad7fb2d1fa30ba993c092a4779c
+file:
+  statement:
+    create_table_statement:
+    - keyword: CREATE
+    - keyword: TABLE
+    - table_reference:
+        naked_identifier: tbl_datatype_arity
+    - bracketed:
+      - start_bracket: (
+      - column_definition:
+          naked_identifier: a
+          data_type:
+            data_type_identifier: DECIMAL
+            bracketed_arguments:
+              bracketed:
+              - start_bracket: (
+              - numeric_literal: '10'
+              - comma: ','
+              - numeric_literal: '2'
+              - end_bracket: )
+      - comma: ','
+      - column_definition:
+          naked_identifier: b
+          data_type:
+            data_type_identifier: DECIMAL
+            bracketed_arguments:
+              bracketed:
+                start_bracket: (
+                numeric_literal: '10'
+                end_bracket: )
+      - comma: ','
+      - column_definition:
+          naked_identifier: c
+          data_type:
+            data_type_identifier: VARCHAR
+            bracketed_arguments:
+              bracketed:
+                start_bracket: (
+                numeric_literal: '3'
+                end_bracket: )
+      - comma: ','
+      - column_definition:
+          naked_identifier: d
+          data_type:
+            data_type_identifier: CHAR
+            bracketed_arguments:
+              bracketed:
+                start_bracket: (
+                numeric_literal: '1'
+                end_bracket: )
+      - comma: ','
+      - column_definition:
+          naked_identifier: e
+          data_type:
+            data_type_identifier: INT
+            bracketed_arguments:
+              bracketed:
+                start_bracket: (
+                numeric_literal: '11'
+                end_bracket: )
+      - comma: ','
+      - column_definition:
+          naked_identifier: f
+          data_type:
+            data_type_identifier: GEOGRAPHY
+            bracketed_arguments:
+              bracketed:
+                start_bracket: (
+                numeric_literal: '4326'
+                end_bracket: )
+      - comma: ','
+      - column_definition:
+          naked_identifier: g
+          data_type:
+            data_type_identifier: NUMERIC
+            bracketed_arguments:
+              bracketed:
+                start_bracket: (
+                numeric_literal: '8'
+                end_bracket: )
+      - end_bracket: )
+  statement_terminator: ;
