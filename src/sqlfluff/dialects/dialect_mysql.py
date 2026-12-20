@@ -2327,6 +2327,7 @@ class StatementSegment(ansi.StatementSegment):
             Ref("SetDefaultRoleStatementSegment"),
             Ref("SetRoleStatementSegment"),
             Ref("ShowStatementSegment"),
+            Ref("ExplicitTableSegment"),
         ],
         remove=[
             # handle CREATE SCHEMA in CreateDatabaseStatementSegment
@@ -4279,6 +4280,22 @@ class PurgeBinaryLogsStatementSegment(BaseSegment):
                 ),
             ),
         ),
+    )
+
+
+class ExplicitTableSegment(BaseSegment):
+    """A `TABLE` statement, shorthand for `SELECT * FROM table_name`.
+
+    https://dev.mysql.com/doc/refman/8.0/en/table.html
+    """
+
+    type = "explicit_table"
+    match_grammar: Matchable = Sequence(
+        "TABLE",
+        Ref("TableReferenceSegment"),
+        Ref("WhereClauseSegment", optional=True),
+        Ref("OrderByClauseSegment", optional=True),
+        Ref("LimitClauseSegment", optional=True),
     )
 
 

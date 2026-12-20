@@ -1,0 +1,61 @@
+# YML test files are auto-generated from SQL files and should not be edited by
+# hand. To help enforce this, the "hash" field in the file must match a hash
+# computed by SQLFluff when running the tests. Please run
+# `python test/generate_parse_fixture_yml.py`  to generate them after adding or
+# altering SQL files.
+_hash: 353f1b347c15a9de05663566db0d88d05288fd1e7fdb8f58645cf323d4e469e9
+file:
+- statement:
+    explicit_table:
+      keyword: TABLE
+      table_reference:
+        naked_identifier: t1
+- statement_terminator: ;
+- statement:
+    explicit_table:
+      keyword: TABLE
+      table_reference:
+        naked_identifier: t1
+      orderby_clause:
+      - keyword: ORDER
+      - keyword: BY
+      - column_reference:
+          naked_identifier: a
+      limit_clause:
+        keyword: LIMIT
+        numeric_literal: '10'
+- statement_terminator: ;
+- statement:
+    explicit_table:
+      keyword: TABLE
+      table_reference:
+        naked_identifier: t1
+      where_clause:
+        keyword: WHERE
+        expression:
+          column_reference:
+            naked_identifier: a
+          comparison_operator:
+            raw_comparison_operator: '>'
+          numeric_literal: '1'
+      orderby_clause:
+      - keyword: ORDER
+      - keyword: BY
+      - column_reference:
+          naked_identifier: a
+      - keyword: DESC
+      limit_clause:
+        keyword: LIMIT
+        numeric_literal: '5'
+- statement_terminator: ;
+- statement:
+    explicit_table:
+      keyword: TABLE
+      table_reference:
+      - naked_identifier: db1
+      - dot: .
+      - naked_identifier: t1
+      limit_clause:
+        keyword: LIMIT
+        numeric_literal: '3'
+- statement_terminator: ;
