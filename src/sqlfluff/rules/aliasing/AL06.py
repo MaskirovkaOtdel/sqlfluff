@@ -47,7 +47,9 @@ class Rule_AL06(BaseRule):
     aliases = ("L066",)
     groups = ("all", "core", "aliasing")
     config_keywords = ["min_alias_length", "max_alias_length"]
-    crawl_behaviour = SegmentSeekerCrawler({"select_statement"})
+    crawl_behaviour = SegmentSeekerCrawler(
+        {"select_statement", "update_statement", "delete_statement"}
+    )
 
     def _eval(self, context: RuleContext) -> Optional[list[LintResult]]:
         """Identify aliases in from clause and join conditions.
@@ -58,11 +60,51 @@ class Rule_AL06(BaseRule):
         self.min_alias_length: Optional[int]
         self.max_alias_length: Optional[int]
 
-        assert context.segment.is_type("select_statement")
+        assert context.segment.is_type(
+            "select_statement", "update_statement", "delete_statement"
+        )
         children = FunctionalContext(context).segment.children()
         from_expression_elements = children.recursive_crawl("from_expression_element")
 
-        return self._lint_aliases(from_expression_elements) or None
+        violation_buff = self._lint_aliases(from_expression_elements) or []
+
+        # An UPDATE statement's target table alias sits directly on the
+        # statement (not inside a from_expression_element), so check it too.
+        if context.segment.is_type("update_statement"):
+            alias_exp_ref = context.segment.get_child("alias_expression")
+            if alias_exp_ref:
+                alias_identifier_ref = alias_exp_ref.get_child("identifier")
+                if alias_identifier_ref:
+                    violation_buff += self._lint_alias(alias_identifier_ref)
+
+        return violation_buff or None
+
+    def _lint_alias(self, alias_identifier_ref) -> list[LintResult]:
+        """Check a single alias identifier against the length limits."""
+        violation_buff = []
+        if self.min_alias_length is not None:
+            if len(alias_identifier_ref.raw) < self.min_alias_length:
+                violation_buff.append(
+                    LintResult(
+                        anchor=alias_identifier_ref,
+                        description=(
+                            "Aliases should be at least {} character(s) long."
+                        ).format(self.min_alias_length),
+                    )
+                )
+
+        if self.max_alias_length is not None:
+            if len(alias_identifier_ref.raw) > self.max_alias_length:
+                violation_buff.append(
+                    LintResult(
+                        anchor=alias_identifier_ref,
+                        description=(
+                            "Aliases should be no more than {} character(s) long."
+                        ).format(self.max_alias_length),
+                    )
+                )
+
+        return violation_buff
 
     def _lint_aliases(self, from_expression_elements) -> Optional[list[LintResult]]:
         """Lint all table aliases."""
@@ -92,26 +134,6 @@ class Rule_AL06(BaseRule):
 
             alias_identifier_ref = alias_exp_ref.get_child("identifier")
 
-            if self.min_alias_length is not None:
-                if len(alias_identifier_ref.raw) < self.min_alias_length:
-                    violation_buff.append(
-                        LintResult(
-                            anchor=alias_identifier_ref,
-                            description=(
-                                "Aliases should be at least {} character(s) long."
-                            ).format(self.min_alias_length),
-                        )
-                    )
-
-            if self.max_alias_length is not None:
-                if len(alias_identifier_ref.raw) > self.max_alias_length:
-                    violation_buff.append(
-                        LintResult(
-                            anchor=alias_identifier_ref,
-                            description=(
-                                "Aliases should be no more than {} character(s) long."
-                            ).format(self.max_alias_length),
-                        )
-                    )
+            violation_buff += self._lint_alias(alias_identifier_ref)
 
         return violation_buff or None

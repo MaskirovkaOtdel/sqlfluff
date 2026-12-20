@@ -69,3 +69,30 @@ test_pass_with_config:
       aliasing.length:
         min_alias_length: 10
         max_alias_length: 30
+
+test_fail_update_from_alias_too_short:
+  fail_str: UPDATE tbl AS t SET a = 1 FROM other AS o WHERE t.id = o.id
+  configs:
+    core:
+      dialect: postgres
+    rules:
+      aliasing.length:
+        min_alias_length: 3
+
+test_fail_delete_join_alias_too_short:
+  fail_str: DELETE t FROM tbl AS t JOIN other AS o ON t.id = o.id
+  configs:
+    core:
+      dialect: mysql
+    rules:
+      aliasing.length:
+        min_alias_length: 3
+
+test_pass_update_from_long_aliases:
+  pass_str: UPDATE tbl AS tbl_alias SET a = 1 FROM other AS other_alias WHERE tbl_alias.id = other_alias.id
+  configs:
+    core:
+      dialect: postgres
+    rules:
+      aliasing.length:
+        min_alias_length: 3
