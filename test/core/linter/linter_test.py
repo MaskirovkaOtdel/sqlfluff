@@ -1714,6 +1714,53 @@ def test_normalise_newlines():
 
 
 @pytest.mark.parametrize(
+    "in_str,expected",
+    [
+        ("SELECT a\r\nFROM tbl\r\n", "\r\n"),
+        ("SELECT a\nFROM tbl\n", "\n"),
+        ("SELECT a\rFROM tbl\r", "\r"),
+        ("SELECT a", "\n"),
+        # Mixed endings: the most common style wins.
+        ("SELECT a\r\nFROM tbl\r\nWHERE b = 1\n", "\r\n"),
+        ("SELECT a\nFROM tbl\nWHERE b = 1\r\n", "\n"),
+    ],
+)
+def test_dominant_newline(in_str, expected):
+    """Test detection of the dominant newline style of a string."""
+    assert Linter._dominant_newline(in_str) == expected
+
+
+@pytest.mark.parametrize(
+    "sql,expected",
+    [
+        # A CRLF file stays CRLF when a fix is applied.
+        ("SELECT  a\r\nFROM tbl\r\n", "SELECT a\r\nFROM tbl\r\n"),
+        # An LF file stays LF when a fix is applied.
+        ("SELECT  a\nFROM tbl\n", "SELECT a\nFROM tbl\n"),
+    ],
+)
+def test__linter__fix_string_preserves_line_endings(sql, expected):
+    """fix_string() should not rewrite a file's line endings."""
+    config = FluffConfig(overrides={"dialect": "ansi", "rules": "LT01"})
+    linted = Linter(config=config).lint_string(sql, fix=True)
+    fixed_sql, changed = linted.fix_string()
+    assert changed
+    assert fixed_sql == expected
+
+
+def test__linter__persist_tree_preserves_crlf_bytes(tmp_path):
+    """Persisting a fix to a CRLF file should keep CRLF bytes on disk."""
+    sql = b"SELECT  a\r\nFROM tbl\r\n"
+    sql_file = tmp_path / "crlf.sql"
+    sql_file.write_bytes(sql)
+    config = FluffConfig(overrides={"dialect": "ansi", "rules": "LT01"})
+    linter = Linter(config=config)
+    linted_file = linter.lint_string(sql.decode(), fname=str(sql_file), fix=True)
+    assert linted_file.persist_tree()
+    assert sql_file.read_bytes() == b"SELECT a\r\nFROM tbl\r\n"
+
+
+@pytest.mark.parametrize(
     "fix_even_unparsable",
     [False, True],
 )

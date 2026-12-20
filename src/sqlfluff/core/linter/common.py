@@ -39,6 +39,11 @@ class RenderedFile(NamedTuple):
     fname: str
     encoding: str
     source_str: str
+    # The dominant newline sequence of the source *before* normalisation
+    # to "\n" (see `Linter.render_string`). Defaults to "\n" so that
+    # existing constructions are unaffected. Used to restore the original
+    # line endings when persisting fixes.
+    source_newline: str = "\n"
 
 
 class DeferredRenderTask(NamedTuple):
@@ -132,6 +137,9 @@ class ParsedString(NamedTuple):
     config: FluffConfig
     fname: str
     source_str: str
+    # Dominant newline sequence of the source before normalisation,
+    # carried through from `RenderedFile`. See `RenderedFile`.
+    source_newline: str = "\n"
 
     @property
     def violations(self) -> list[SQLBaseError]:

@@ -78,6 +78,10 @@ class LintedFile:
     # The (all, raw) segment counts of the tree, set by parallel workers when
     # they leave out a tree which the main process won't otherwise need.
     segment_counts: Optional[tuple[int, int]] = None
+    # The dominant newline sequence of the original source, before it was
+    # normalised to "\n" during rendering. `fix_string()` restores it so
+    # that persisting a fix does not rewrite the whole file's line endings.
+    source_newline: str = "\n"
     _rs_tree: Optional[Any] = None
     _materialize_tree: Optional[Callable[[Any], BaseSegment]] = None
 
@@ -92,6 +96,7 @@ class LintedFile:
         encoding: str,
         source_patches: Optional[list[FixPatch]] = None,
         segment_counts: Optional[tuple[int, int]] = None,
+        source_newline: str = "\n",
         *,
         rs_tree: Optional[Any] = None,
         materialize_tree: Optional[Callable[[Any], BaseSegment]] = None,
@@ -105,6 +110,7 @@ class LintedFile:
         self.encoding = encoding
         self.source_patches = source_patches
         self.segment_counts = segment_counts
+        self.source_newline = source_newline
         self._rs_tree = rs_tree
         self._materialize_tree = materialize_tree
 
@@ -135,6 +141,7 @@ class LintedFile:
             encoding=kwargs.get("encoding", self.encoding),
             source_patches=kwargs.get("source_patches", self.source_patches),
             segment_counts=kwargs.get("segment_counts", self.segment_counts),
+            source_newline=kwargs.get("source_newline", self.source_newline),
             rs_tree=None if "tree" in kwargs else self._rs_tree,
             materialize_tree=None if "tree" in kwargs else self._materialize_tree,
         )
@@ -156,6 +163,7 @@ class LintedFile:
             "encoding": self.encoding,
             "source_patches": self.source_patches,
             "segment_counts": self.segment_counts,
+            "source_newline": self.source_newline,
             "_rs_tree": None,
             "_materialize_tree": None,
         }
@@ -437,7 +445,12 @@ class LintedFile:
         )
 
         # The success metric here is whether anything ACTUALLY changed.
-        return fixed_source_string, fixed_source_string != original_source
+        # NOTE: Compare in normalised (LF) space first, then restore the
+        # original line endings for the returned string.
+        changed = fixed_source_string != original_source
+        if self.source_newline != "\n":
+            fixed_source_string = fixed_source_string.replace("\n", self.source_newline)
+        return fixed_source_string, changed
 
     @staticmethod
     def _slice_source_file_using_patches(

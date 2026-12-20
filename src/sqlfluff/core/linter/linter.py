@@ -547,6 +547,27 @@ class Linter:
         return regex.sub(r"\r\n|\r", "\n", string)
 
     @staticmethod
+    def _dominant_newline(string: str) -> str:
+        r"""Return the dominant newline sequence used in a string.
+
+        Counts CRLF, LF and CR line endings and returns the most common
+        one, defaulting to "\n" (LF) when there are no newlines or on a
+        tie involving LF. This is captured before `_normalise_newlines`
+        discards the information, so that fixes can be persisted with
+        the file's original line endings rather than rewriting the
+        whole file to LF.
+        """
+        crlf = string.count("\r\n")
+        # Lone LF and lone CR, i.e. not part of a CRLF pair.
+        lf = string.count("\n") - crlf
+        cr = string.count("\r") - crlf
+        if crlf and crlf >= lf and crlf >= cr:
+            return "\r\n"
+        if cr and cr > lf:
+            return "\r"
+        return "\n"
+
+    @staticmethod
     def _lex_templated_file(
         templated_file: "TemplatedFile", config: FluffConfig
     ) -> tuple[Optional[Sequence[BaseSegment]], list[SQLLexError]]:
@@ -896,6 +917,7 @@ class Linter:
             config=rendered.config,
             fname=rendered.fname,
             source_str=rendered.source_str,
+            source_newline=rendered.source_newline,
         )
 
     @classmethod
@@ -1512,6 +1534,7 @@ class Linter:
             templated_file=templated_file,
             encoding=encoding,
             source_patches=merged_source_patches,
+            source_newline=parsed.source_newline,
             rs_tree=lazy_rs_tree,
             materialize_tree=lazy_materialize,
         )
@@ -1589,6 +1612,11 @@ class Linter:
         # Start the templating timer
         t0 = time.monotonic()
 
+        # Remember the original newline style before normalising, so
+        # that any fixes can be persisted with the same line endings
+        # instead of silently rewriting the whole file to LF.
+        source_newline = self._dominant_newline(in_str)
+
         # Newlines are normalised to unix-style line endings (\n).
         # The motivation is that Jinja normalises newlines during templating and
         # we want consistent mapping between the raw and templated slices.
@@ -1653,6 +1681,7 @@ class Linter:
             fname,
             encoding,
             in_str,
+            source_newline,
         )
 
     def render_file(self, fname: str, root_config: FluffConfig) -> RenderedFile:
