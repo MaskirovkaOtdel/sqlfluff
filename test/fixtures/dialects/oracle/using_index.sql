@@ -317,3 +317,27 @@ CREATE TABLE t_col_multi_constraints (
             TABLESPACE idx_ts
         )
 );
+
+-- Form 4: GLOBAL partitioned index (documented GLOBAL PARTITION forms)
+
+CREATE TABLE t_pk_global_hash (
+    log_id NUMBER NOT NULL,
+    x VARCHAR2(20),
+    CONSTRAINT t_pk_global_hash_pk PRIMARY KEY (log_id)
+        USING INDEX GLOBAL PARTITION BY HASH (log_id)
+        (PARTITION p1 TABLESPACE ts1)
+);
+
+CREATE TABLE t_pk_global_range (
+    id NUMBER,
+    CONSTRAINT pk_t_pk_global_range PRIMARY KEY (id)
+        USING INDEX GLOBAL PARTITION BY RANGE (id)
+        (PARTITION p1 VALUES LESS THAN (100),
+         PARTITION p2 VALUES LESS THAN (MAXVALUE))
+);
+
+CREATE TABLE t_uq_global_hash_count (
+    code VARCHAR2(10),
+    CONSTRAINT uq_t_uq_global_hash_count UNIQUE (code)
+        USING INDEX GLOBAL PARTITION BY HASH (code) PARTITIONS 4
+);

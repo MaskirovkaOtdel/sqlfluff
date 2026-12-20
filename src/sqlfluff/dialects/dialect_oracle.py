@@ -435,6 +435,11 @@ oracle_dialect.add(
         Ref("OracleLocalPartitionedIndexSegment"),
         Ref("OracleIndexPhysicalAttributesSegment", optional=True),
     ),
+    OracleGlobalIndexPropertiesGrammar=Sequence(
+        Ref("OracleIndexPhysicalAttributesSegment", optional=True),
+        Ref("OracleGlobalPartitionedIndexSegment"),
+        Ref("OracleIndexPhysicalAttributesSegment", optional=True),
+    ),
     OracleConstraintStateGrammar=Sequence(
         OneOf(
             Sequence(
@@ -2144,6 +2149,7 @@ class CreateIndexStatementSegment(ansi.CreateIndexStatementSegment):
         ),
         OneOf(
             Ref("OracleLocalIndexPropertiesGrammar"),
+            Ref("OracleGlobalIndexPropertiesGrammar"),
             Ref("OracleIndexPhysicalAttributesSegment"),
             optional=True,
         ),
@@ -2948,6 +2954,81 @@ class OracleLocalPartitionedIndexSegment(BaseSegment):
     )
 
 
+class OracleGlobalPartitionedIndexSegment(BaseSegment):
+    """The GLOBAL PARTITION BY clause of an Oracle index.
+
+    Covers the documented global partitioned index forms:
+    ``GLOBAL PARTITION BY {RANGE|HASH|LIST} (columns)`` with an optional
+    ``PARTITIONS n`` (HASH) or a bracketed list of partition definitions.
+
+    https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/CREATE-INDEX.html
+    """
+
+    type = "oracle_global_partitioned_index"
+
+    _attributes_and_status = Sequence(
+        Ref("OracleIndexPartitionAttributesSegment", optional=True),
+        OneOf("USABLE", "UNUSABLE", optional=True),
+        optional=True,
+    )
+    _partition_values = OneOf(
+        Sequence(
+            "VALUES",
+            "LESS",
+            "THAN",
+            Bracketed(Delimited(Ref("ExpressionSegment"))),
+        ),
+        Sequence(
+            "VALUES",
+            Bracketed(
+                Delimited(
+                    OneOf(
+                        Ref("QuotedLiteralSegment"),
+                        Ref("NumericLiteralSegment"),
+                        "DEFAULT",
+                    ),
+                ),
+            ),
+        ),
+        optional=True,
+    )
+    _partition_details = Sequence(
+        _partition_values,
+        _attributes_and_status,
+        Ref("OracleStoreInGrammar", optional=True),
+        optional=True,
+    )
+
+    match_grammar: Matchable = Sequence(
+        "GLOBAL",
+        "PARTITION",
+        "BY",
+        OneOf("RANGE", "HASH", "LIST"),
+        Bracketed(Delimited(Ref("ColumnReferenceSegment"))),
+        OneOf(
+            Sequence("PARTITIONS", Ref("NumericLiteralSegment")),
+            Bracketed(
+                Delimited(
+                    Sequence(
+                        "PARTITION",
+                        # _partition_details must come first so ties treat a
+                        # lone USABLE or UNUSABLE as status.
+                        OneOf(
+                            _partition_details,
+                            Sequence(
+                                Ref("ObjectReferenceSegment"),
+                                _partition_details,
+                            ),
+                            optional=True,
+                        ),
+                    ),
+                ),
+            ),
+            optional=True,
+        ),
+    )
+
+
 class OracleIndexPartitionAttributesSegment(BaseSegment):
     """Physical attributes shared by indexes and their partitions.
 
@@ -3034,6 +3115,7 @@ class UsingIndexClauseSegment(BaseSegment):
         "INDEX",
         OneOf(
             Ref("OracleLocalIndexPropertiesGrammar"),
+            Ref("OracleGlobalIndexPropertiesGrammar"),
             Ref("IndexReferenceSegment"),
             Ref("OracleIndexPhysicalAttributesSegment"),
             Bracketed(Ref("CreateIndexStatementSegment")),
