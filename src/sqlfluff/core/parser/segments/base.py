@@ -1471,6 +1471,45 @@ class BaseSegment(metaclass=SegmentMetaclass):
             f"{self.segments[-1].raw!r}.\n{self.segments!r}"
         )
 
+    @staticmethod
+    def _relex_content_for_reparse(
+        content: tuple[BaseSegment, ...],
+        dialect: Dialect,
+    ) -> tuple[BaseSegment, ...]:
+        """Re-lex raw content so reparse validation sees fresh leaves.
+
+        Falls back to the original content whenever re-lexing cannot
+        reproduce it exactly (templated or placeholder sections, lex
+        violations, or any lexer error), so validation behaviour for
+        those sections is unchanged.
+        """
+        if not content:  # pragma: no cover
+            return content
+        # Templated and placeholder segments are not plain source text:
+        # re-lexing their raw would not reproduce the same leaves.
+        if any(
+            seg.class_types & {"templated", "placeholder", "unlexable"}
+            for seg in content
+        ):
+            return content
+        raw = "".join(seg.raw for seg in content)
+        if not raw:  # pragma: no cover
+            return content
+        try:
+            # Local import to avoid a circular import at module level.
+            from sqlfluff.core.parser.lexer import PyLexer
+
+            lexed, violations = PyLexer(dialect=dialect.name).lex(raw)
+        except Exception:  # pragma: no cover
+            return content
+        if violations:  # pragma: no cover
+            return content
+        lexed_content = tuple(seg for seg in lexed if not seg.is_meta)
+        _, lexed_content, _ = trim_non_code_segments(lexed_content)
+        if "".join(seg.raw for seg in lexed_content) != raw:  # pragma: no cover
+            return content
+        return lexed_content
+
     def validate_segment_with_reparse(
         self,
         dialect: Dialect,
@@ -1487,6 +1526,15 @@ class BaseSegment(metaclass=SegmentMetaclass):
         if not trimmed_content and self.can_start_end_non_code:
             # Edge case for empty segments which are allowed to be empty.
             return True
+
+        # Re-lex the fixed text so validation matches what a fresh parse
+        # of that text would produce, rather than re-matching the leaf
+        # segments a rule happened to build. Rules cannot always build
+        # leaves of the type the grammar expects at the replacement spot
+        # (e.g. RF06 unquoting an identifier leaves a naked_identifier
+        # where the grammar takes a word), and re-matching those leaves
+        # refused fixes whose text parses fine standalone (#9489).
+        trimmed_content = self._relex_content_for_reparse(trimmed_content, dialect)
 
         if (
             use_rust_parser

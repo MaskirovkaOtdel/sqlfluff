@@ -695,3 +695,27 @@ def test__position_segments_reuses_unparented_segment_with_same_position():
     )
     assert positioned_parented[0] is not stmt
     assert stmt.get_parent()[0] is tree
+
+
+@pytest.mark.parametrize("use_rust_parser", [False, True])
+def test__fix__reparse_validation_relexes_fixed_text(use_rust_parser):
+    """Fix validation reparses the fixed text, not the built leaves (#9489).
+
+    RF06 unquoting a ClickHouse format name leaves a naked_identifier
+    leaf, which FormatNameSegment's grammar does not accept. Validation
+    used to re-match those leaves and refuse the fix as unparsable,
+    even though the fixed text parses fine standalone. It now re-lexes
+    the fixed text first, so the fix is applied.
+    """
+    config = FluffConfig(
+        overrides={
+            "dialect": "clickhouse",
+            "rules": "RF06",
+            "use_rust_parser": use_rust_parser,
+        }
+    )
+    linter = Linter(config=config)
+    linted_file = linter.lint_string("SELECT 1 FORMAT `JSONEachRow`\n", fix=True)
+    fixed_sql, changed = linted_file.fix_string()
+    assert changed
+    assert fixed_sql == "SELECT 1 FORMAT JSONEachRow\n"
