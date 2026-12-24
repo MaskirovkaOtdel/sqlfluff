@@ -1,0 +1,184 @@
+# YML test files are auto-generated from SQL files and should not be edited by
+# hand. To help enforce this, the "hash" field in the file must match a hash
+# computed by SQLFluff when running the tests. Please run
+# `python test/generate_parse_fixture_yml.py`  to generate them after adding or
+# altering SQL files.
+_hash: 5ef072ef5c48ff8bfaffe42b7c78f1c763c1f9b1ff28b6f5fbd51ba30afe512f
+file:
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: WITH
+    - keyword: SECURITY_ENFORCED
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: WITH
+    - keyword: USER_MODE
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: WITH
+    - keyword: SYSTEM_MODE
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: USING
+    - keyword: SCOPE
+    - naked_identifier: mine
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: FOR
+    - keyword: VIEW
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: FOR
+    - keyword: REFERENCE
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: UPDATE
+    - keyword: TRACKING
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+        keyword: SELECT
+        select_clause_element:
+          column_reference:
+            naked_identifier: Id
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - keyword: UPDATE
+    - keyword: VIEWSTAT
+- statement_terminator: ;
+- statement:
+    select_statement:
+    - select_clause:
+      - keyword: SELECT
+      - select_clause_element:
+          column_reference:
+            naked_identifier: Id
+      - comma: ','
+      - select_clause_element:
+          column_reference:
+            naked_identifier: Name
+    - from_clause:
+        keyword: FROM
+        from_expression:
+          from_expression_element:
+            table_expression:
+              table_reference:
+                naked_identifier: Account
+    - where_clause:
+        keyword: WHERE
+        expression:
+          column_reference:
+            naked_identifier: Name
+          keyword: LIKE
+          quoted_literal: "'A%'"
+    - keyword: WITH
+    - keyword: SECURITY_ENFORCED
+    - orderby_clause:
+      - keyword: ORDER
+      - keyword: BY
+      - column_reference:
+          naked_identifier: Name
+    - limit_clause:
+        keyword: LIMIT
+        numeric_literal: '10'
+    - keyword: FOR
+    - keyword: VIEW
+    - keyword: UPDATE
+    - keyword: TRACKING
+- statement_terminator: ;

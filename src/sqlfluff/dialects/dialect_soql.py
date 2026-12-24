@@ -5,7 +5,9 @@ https://developer.salesforce.com/docs/atlas.en-us.soql_sosl.meta/soql_sosl/sforc
 
 from sqlfluff.core.dialects import load_raw_dialect
 from sqlfluff.core.parser import (
+    AnyNumberOf,
     BaseSegment,
+    ParseMode,
     CodeSegment,
     LiteralSegment,
     OneOf,
@@ -110,10 +112,37 @@ class DateLiteralNSegment(BaseSegment):
     )
 
 
+soql_dialect.sets("unreserved_keywords").update(
+    [
+        "REFERENCE",
+        "SCOPE",
+        "SECURITY_ENFORCED",
+        "SYSTEM_MODE",
+        "TRACKING",
+        "TYPEOF",
+        "USER_MODE",
+        "VIEW",
+        "VIEWSTAT",
+    ]
+)
+
 soql_dialect.replace(
+    # The SOQL trailing clauses start with these keywords, so a table
+    # reference must not swallow them as a bare alias.
+    FromClauseTerminatorGrammar=ansi_dialect.get_grammar(
+        "FromClauseTerminatorGrammar"
+    ).copy(
+        insert=[
+            Ref.keyword("WITH"),
+            Ref.keyword("FOR"),
+            Ref.keyword("UPDATE"),
+            Sequence("USING", "SCOPE"),
+        ]
+    ),
     Expression_C_Grammar=ansi_dialect.get_grammar("Expression_C_Grammar").copy(
         insert=[
             Ref("DateLiteralNSegment"),
+            Ref("TypeofExpressionSegment"),
         ]
     ),
     DateTimeLiteralGrammar=OneOf(
@@ -127,6 +156,93 @@ soql_dialect.replace(
         ),
     ),
 )
+
+
+class TypeofExpressionSegment(BaseSegment):
+    """A `TYPEOF` expression over a polymorphic field.
+
+    https://developer.salesforce.com/docs/atlas.en-us.soql_sosl.meta/soql_sosl/sforce_api_calls_soql_select_typeof.htm
+    """
+
+    type = "typeof_expression"
+
+    match_grammar = Sequence(
+        "TYPEOF",
+        Ref("SingleIdentifierGrammar"),
+        AnyNumberOf(
+            Sequence(
+                "WHEN",
+                Ref("SingleIdentifierGrammar"),
+                "THEN",
+                Ref("ExpressionSegment"),
+            ),
+            min_times=1,
+        ),
+        Sequence(
+            "ELSE",
+            Ref("ExpressionSegment"),
+            optional=True,
+        ),
+        "END",
+    )
+
+
+class SelectStatementSegment(ansi.SelectStatementSegment):
+    """A `SELECT` statement in SOQL, with its SOQL-only clauses.
+
+    SOQL allows clauses that ANSI has no slot for, in documented
+    order: `USING SCOPE` after FROM, `WITH SECURITY_ENFORCED` /
+    `WITH USER_MODE` / `WITH SYSTEM_MODE` after WHERE, and
+    `FOR VIEW` / `FOR REFERENCE` plus `UPDATE TRACKING` /
+    `UPDATE VIEWSTAT` at the very end.
+
+    https://developer.salesforce.com/docs/atlas.en-us.soql_sosl.meta/soql_sosl/sforce_api_calls_soql_select.htm
+    """
+
+    match_grammar = Sequence(
+        Ref("SelectClauseSegment"),
+        Ref("FromClauseSegment", optional=True),
+        Sequence(
+            "USING",
+            "SCOPE",
+            Ref("SingleIdentifierGrammar"),
+            optional=True,
+        ),
+        Ref("WhereClauseSegment", optional=True),
+        Sequence(
+            "WITH",
+            OneOf(
+                "SECURITY_ENFORCED",
+                "USER_MODE",
+                "SYSTEM_MODE",
+            ),
+            optional=True,
+        ),
+        Ref("GroupByClauseSegment", optional=True),
+        Ref("HavingClauseSegment", optional=True),
+        Ref("OverlapsClauseSegment", optional=True),
+        Ref("OrderByClauseSegment", optional=True),
+        Ref("OffsetClauseSegment", optional=True),
+        Ref("FetchClauseSegment", optional=True),
+        Ref("LimitClauseSegment", optional=True),
+        Ref("NamedWindowSegment", optional=True),
+        Sequence(
+            "FOR",
+            OneOf("VIEW", "REFERENCE"),
+            optional=True,
+        ),
+        Sequence(
+            "UPDATE",
+            OneOf("TRACKING", "VIEWSTAT"),
+            optional=True,
+        ),
+        terminators=[
+            Ref("SetOperatorSegment"),
+            Ref("WithNoSchemaBindingClauseSegment"),
+            Ref("WithDataClauseSegment"),
+        ],
+        parse_mode=ParseMode.GREEDY_ONCE_STARTED,
+    )
 
 
 class StatementSegment(ansi.StatementSegment):
