@@ -25,6 +25,15 @@ test_pass_3_argument_convert:
     select convert(varchar, 1, 126) as bar
     from foo;
 
+test_pass_consistent_3_argument_convert_first:
+  # A 3-argument CONVERT cannot be rewritten, so in consistent mode it
+  # must not set the prior style for the casts that follow it.
+  pass_str: |
+    select
+        convert(varchar, b, 103) as bar,
+        cast(a as int) as coo
+    from foo;
+
 # maybe someday we can have fixes for cast and convert with comments
 test_pass_convert_with_comment:
   pass_str: |

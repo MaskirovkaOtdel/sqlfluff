@@ -386,6 +386,22 @@ class Rule_CV11(BaseRule):
             prior_type_casting_style = context.memory.get("prior_type_casting_style")
             previous_skipped = context.memory.get("previous_skipped")
 
+            # A CONVERT with more than two arguments (e.g. a T-SQL style
+            # argument) cannot be rewritten into CAST, so it is out of
+            # scope for this rule. It must not set the prior style either:
+            # otherwise a 3-argument CONVERT that happens to come first
+            # would poison the consistent style and get every later CAST
+            # flagged and rewritten to CONVERT.
+            if (
+                prior_type_casting_style is None
+                and current_type_casting_style == "convert"
+            ):
+                bracketed = functional_context.segment.children(
+                    sp.is_type("function_contents")
+                ).children(sp.is_type("bracketed"))
+                if len(self._get_children(bracketed)) > 2:
+                    return None
+
             # if previous_skipped then we can skip the whole fix
             # Construct fixes
             if prior_type_casting_style == "cast":
